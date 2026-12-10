@@ -1314,8 +1314,7 @@
       duplicateTripById(appState.id);
       closeTripSwitcherMenu();
     }
-
-    function executeDeleteScheduleCompletely(targetId, targetTitle) {
+    async function executeDeleteScheduleCompletely(targetId, targetTitle) {
       clearTimeout(gasSyncTimer);
       delete schedulesMap[targetId];
       historyIndex = historyIndex.filter(h => h.id !== targetId);
@@ -1326,23 +1325,28 @@
         lastSyncedUpdatedAt = 0;
       }
 
-      const url = getGasUrl();
-      if (url) {
-        updateSyncIndicator('syncing', '正在刪除雲端...');
-        fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'deleteSchedule', id: targetId })
-        })
-          .then(() => updateSyncIndicator('ok', '雲端連線就緒'))
-          .catch(() => updateSyncIndicator('idle', '本機已移除'));
-      }
       showToast(`已徹底刪除「${targetTitle}」`);
       if (currentRouteView === 'home') {
         renderHomeLobbyView();
       } else {
         navigateToHome(true);
+      }
+
+      const url = getGasUrl();
+      if (url) {
+        updateSyncIndicator('syncing', '正在刪除雲端...');
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'deleteSchedule', id: targetId })
+          });
+          updateSyncIndicator('ok', '雲端已同步刪除');
+        } catch (_) {
+          updateSyncIndicator('idle', '本機已移除');
+        }
       }
     }
 
@@ -1563,15 +1567,19 @@
 
       if (!Array.isArray(scheduleObj.rows) || scheduleObj.rows.length === 0) {
         try {
-          await fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'deleteSchedule',
-              id: scheduleObj.id
+          const deleteGetUrl = `${url}${url.includes('?') ? '&' : '?'}action=deleteSchedule&id=${encodeURIComponent(scheduleObj.id)}&t=${Date.now()}`;
+          await Promise.allSettled([
+            fetch(deleteGetUrl, { method: 'GET', mode: 'no-cors' }),
+            fetch(url, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'deleteSchedule',
+                id: scheduleObj.id
+              })
             })
-          });
+          ]);
           lastSyncedUpdatedAt = 0;
           updateSyncIndicator('idle', '草稿（無行程不存雲端）');
         } catch (_) {
