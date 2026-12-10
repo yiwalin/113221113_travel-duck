@@ -48,25 +48,30 @@
 <body class="min-h-screen flex flex-col">
   <!-- 頂部全域資訊列 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-duck-200 shadow-2xs">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 md:py-3">
+      <div class="flex items-center justify-between gap-2 md:gap-3">
         <!-- 左側：品牌與旅程切換／主題 -->
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <div class="w-11 h-11 rounded-2xl bg-duck-500 flex items-center justify-center text-2xl shadow-sm shrink-0 select-none">
+        <div class="flex items-center gap-2.5 md:gap-3 min-w-0 flex-1">
+          <button
+            type="button"
+            onclick="navigateToHome()"
+            class="w-10 h-10 md:w-11 md:h-11 rounded-2xl bg-duck-500 hover:bg-duck-600 flex items-center justify-center text-xl md:text-2xl shadow-sm shrink-0 select-none transition cursor-pointer"
+            title="回到首頁（所有旅程列表）"
+          >
             🦆
-          </div>
+          </button>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
               <input
                 id="tripTitleInput"
                 type="text"
-                class="font-bold text-lg sm:text-xl text-slate-800 bg-transparent hover:bg-duck-100 focus:bg-duck-100 px-2 py-0.5 rounded-lg outline-none transition min-w-[140px] max-w-md truncate"
+                class="font-bold text-base sm:text-lg md:text-xl text-slate-800 bg-transparent hover:bg-duck-100 focus:bg-duck-100 px-1.5 md:px-2 py-0.5 rounded-lg outline-none transition w-full md:w-auto md:min-w-[140px] max-w-md truncate"
                 placeholder="輸入旅程主題..."
-                title="點擊編輯旅程主題（同步更新試算表分頁名稱）"
+                title="點擊編輯旅程主題"
               />
 
-              <!-- 多旅程下拉切換器（標題右側圓框下三角） -->
-              <div class="relative inline-block shrink-0" data-trip-menu-wrap>
+              <!-- 多旅程下拉切換器（僅電腦版於單一旅程頁顯示於標題右側，首頁與手機版隱藏） -->
+              <div id="desktopTripMenuWrap" class="hidden md:inline-block relative shrink-0" data-trip-menu-wrap>
                 <button
                   type="button"
                   onclick="toggleTripSwitcherMenu(event)"
@@ -79,8 +84,8 @@
                   class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-72 sm:w-80 bg-white border border-duck-300 rounded-2xl shadow-2xl z-50 overflow-hidden"
                 >
                   <div class="bg-duck-100 px-3.5 py-2 border-b border-duck-200 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800">我的所有旅程（對應試算表分頁）</span>
-                    <span class="text-[11px] text-slate-500" id="tripDropdownSyncHint">本機＋雲端</span>
+                    <span class="text-xs font-bold text-slate-800">我的旅程紀錄</span>
+                    <button type="button" onclick="closeTripSwitcherMenu(); navigateToHome();" class="text-[11px] font-bold text-duck-900 hover:underline cursor-pointer">回首頁列表</button>
                   </div>
                   <div id="tripSwitcherList" class="max-h-60 overflow-y-auto divide-y divide-slate-100">
                     <!-- JS 動態渲染旅程清單 -->
@@ -105,7 +110,8 @@
                 </div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 px-1 mt-0.5">
+            <!-- 電腦版日期區間與天數列（首頁狀態自動隱藏） -->
+            <div id="headerDateMetaBar" class="hidden md:flex flex-wrap items-center gap-2 text-xs text-slate-500 px-1 mt-0.5">
               <span class="inline-flex items-center gap-1">
                 📅
                 <input id="startDateInput" type="date" class="bg-transparent hover:bg-duck-100 rounded px-1 py-0.5 outline-none cursor-pointer" />
@@ -113,392 +119,441 @@
                 <input id="endDateInput" type="date" class="bg-transparent hover:bg-duck-100 rounded px-1 py-0.5 outline-none cursor-pointer" />
               </span>
               <span id="tripDaysBadge" class="bg-duck-200 text-slate-800 font-semibold px-2 py-0.5 rounded-full"></span>
+              <span id="headerScheduleIdBadge" class="font-mono text-[11px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full"></span>
             </div>
           </div>
         </div>
 
-        <!-- 右側：功能按鈕列 -->
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- 旅伴管理按鈕 -->
+        <!-- 電腦版右側：完整功能按鈕列（md 以上顯示） -->
+        <div class="hidden md:flex items-center gap-2 shrink-0">
+          <!-- 分享專屬連結按鈕（首頁自動隱藏） -->
           <button
+            id="headerShareBtn"
+            onclick="openShareModal()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm transition shadow-2xs cursor-pointer"
+            title="取得專屬共編連結分享給旅伴"
+          >
+            <span>🔗 分享連結</span>
+          </button>
+
+          <!-- 旅伴管理按鈕（首頁自動隱藏） -->
+          <button
+            id="headerMemberBtn"
             onclick="openMemberModal()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-duck-100 hover:bg-duck-200 text-slate-800 font-medium text-sm transition border border-duck-300"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-duck-100 hover:bg-duck-200 text-slate-800 font-medium text-sm transition border border-duck-300 cursor-pointer"
           >
             <span>👥 旅伴</span>
             <span id="memberCountBadge" class="bg-duck-500 text-slate-900 font-bold text-xs px-2 py-0.5 rounded-full">0</span>
           </button>
 
-          <!-- Google Sheet 同步狀態與設定 -->
-          <button
-            onclick="openSyncModal()"
+          <!-- 雲端同步狀態指示徽章 -->
+          <div
             id="syncStatusBtn"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition border border-slate-200 shadow-xs"
-            title="設定 Google Sheet 跨裝置自動同步"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-slate-700 font-medium text-xs sm:text-sm border border-slate-200 shadow-2xs select-none"
+            title="即時雲端自動儲存狀態"
           >
             <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
-            <span id="syncLabel" class="hidden sm:inline">本機暫存</span>
-            <span class="sm:hidden">同步</span>
-          </button>
+            <span id="syncLabel" class="hidden sm:inline">本機模式</span>
+          </div>
 
-          <!-- 清除所有資料 -->
+          <!-- 清除所有資料（首頁自動隱藏） -->
           <button
+            id="headerClearBtn"
             onclick="confirmClearAllData()"
-            class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition border border-slate-200"
+            class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition border border-slate-200 cursor-pointer"
             title="清除所有資料"
           >
             🗑️
           </button>
         </div>
+
+        <!-- 手機版右側：漢堡選單按鈕（md 以下顯示，首頁自動隱藏） -->
+        <div id="mobileHamburgerWrap" class="md:hidden relative shrink-0" data-mobile-hamburger-wrap>
+          <button
+            type="button"
+            onclick="toggleMobileHamburgerMenu(event)"
+            class="relative w-10 h-10 rounded-xl bg-duck-100 hover:bg-duck-200 border border-duck-300 text-slate-800 flex items-center justify-center text-lg font-bold shadow-2xs transition cursor-pointer"
+            aria-label="開啟功能選單"
+          >
+            <span>☰</span>
+            <span id="mobileSyncDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-300 ring-2 ring-white"></span>
+          </button>
+        </div>
       </div>
 
-      <!-- 下方快速列：參與旅伴標籤與日期篩選 -->
-      <div class="mt-2.5 pt-2 border-t border-duck-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- 下方快速列：參與旅伴標籤（僅電腦版）與日期篩選（全裝置常駐，首頁自動隱藏） -->
+      <div id="headerSubBar" class="mt-2 md:mt-2.5 pt-2 border-t border-duck-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="hidden md:flex items-center gap-1.5 flex-wrap">
           <span class="text-slate-500 font-medium">參與旅伴：</span>
           <div id="headerMemberChips" class="flex items-center gap-1.5 flex-wrap"></div>
           <button onclick="openMemberModal()" class="text-duck-900 hover:underline font-medium ml-1">+ 編輯</button>
         </div>
 
         <!-- 日期篩選器 -->
-        <div class="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5" id="dateFilterBar"></div>
+        <div class="flex items-center gap-1 overflow-x-auto w-full md:w-auto max-w-full pb-0.5" id="dateFilterBar"></div>
       </div>
-    </div>
-
-    <!-- 手機版專用：常駐預算摘要條 (寬度 < 1024px 顯示) -->
-    <div class="lg:hidden bg-duck-200/90 border-t border-duck-300 px-3 py-2 flex items-center justify-between text-xs">
-      <div class="flex items-center gap-3">
-        <span>💰 總花費：<strong id="mobileTotalSpent" class="text-sm text-slate-900">NT$ 0</strong></span>
-        <span class="text-slate-600">|</span>
-        <span>⚡ <strong id="mobileTransferCount" class="text-slate-900">0</strong> 筆結清</span>
-      </div>
-      <a href="#settlementSection" class="bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold px-2.5 py-1 rounded-lg shadow-xs">
-        看分帳結算 ↓
-      </a>
     </div>
   </header>
 
-  <!-- 主內容區：單頁整合佈局 (左：大規劃表 / 右：即時預算與最少筆數結算) -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
-    <div class="flex flex-col lg:flex-row gap-6 items-start">
+  <!-- 手機版專用：漢堡選單展開面板 -->
+  <div id="mobileHamburgerDrawer" class="md:hidden fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-2xs" onclick="closeMobileHamburgerMenu()">
+    <div
+      class="absolute right-3 top-14 w-[calc(100vw-24px)] max-w-sm bg-white border border-duck-300 rounded-2xl shadow-2xl overflow-hidden"
+      onclick="event.stopPropagation()"
+    >
+      <!-- 1. 管理旅遊規劃（多旅程切換、新增、複製、刪除） -->
+      <div class="bg-duck-100 px-3.5 py-2.5 border-b border-duck-200 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-800">📂 我的旅程清單</span>
+        <button type="button" onclick="closeMobileHamburgerMenu(); navigateToHome();" class="text-[11px] font-bold text-duck-900 underline cursor-pointer">回到首頁列表</button>
+      </div>
+      <div id="mobileTripSwitcherList" class="max-h-48 overflow-y-auto divide-y divide-slate-100">
+        <!-- JS 動態渲染旅程清單 -->
+      </div>
+      <div class="p-2 bg-slate-50 border-y border-slate-200 grid grid-cols-3 gap-1.5 text-xs font-bold">
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); createNewTrip();"
+          class="py-1.5 px-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 text-center transition cursor-pointer"
+        >＋ 新旅程</button>
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); duplicateCurrentTrip();"
+          class="py-1.5 px-2 rounded-xl bg-white hover:bg-duck-100 border border-slate-200 text-slate-700 text-center transition cursor-pointer"
+        >📋 複製</button>
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); confirmDeleteCurrentTrip();"
+          class="py-1.5 px-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-rose-600 text-center transition cursor-pointer"
+        >🗑️ 刪除</button>
+      </div>
 
-      <!-- 左側 / 上方：大規劃表區 (佔約 68% 寬度) -->
-      <section class="w-full lg:w-[68%] flex flex-col gap-3">
-        <!-- 工具列 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-duck-200 shadow-xs">
-          <div class="flex items-center gap-2">
-            <h2 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-1.5">
-              <span>📋 行程與預算大規劃表</span>
-            </h2>
-            <span id="rowCountBadge" class="text-xs bg-duck-100 text-duck-900 font-semibold px-2.5 py-0.5 rounded-full">0 筆行程</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              onclick="openRowModal()"
-              class="inline-flex items-center gap-1.5 bg-duck-500 hover:bg-duck-600 active:scale-[0.99] text-slate-900 font-bold text-sm px-4 py-2 rounded-xl shadow-xs transition cursor-pointer"
-            >
-              <span>＋ 新增行程地點</span>
-            </button>
-          </div>
+      <!-- 2. 分享、旅伴、雲端同步與清除資料 -->
+      <div class="p-2.5 space-y-1.5 bg-white text-sm">
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); openShareModal();"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold transition cursor-pointer"
+        >
+          <span>🔗 分享專屬共編連結</span>
+          <span class="text-xs font-semibold">免登入共編</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); openMemberModal();"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-duck-50 hover:bg-duck-100 border border-duck-200 text-slate-800 font-bold transition cursor-pointer"
+        >
+          <span>👥 參與旅伴管理</span>
+          <span id="mobileMenuMemberCount" class="bg-duck-500 text-slate-900 font-bold text-xs px-2.5 py-0.5 rounded-full">0 人</span>
+        </button>
+
+        <div
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold select-none"
+        >
+          <span>☁️ 雲端共編狀態</span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <span id="mobileMenuSyncDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+            <span id="mobileMenuSyncLabel">本機模式</span>
+          </span>
         </div>
 
-        <!-- 電腦版：大規劃表格 (md 以上顯示) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-duck-200 shadow-xs overflow-hidden">
-          <div class="overflow-x-auto max-h-[calc(100vh-220px)]">
-            <table class="w-full text-left border-collapse table-sticky-header">
+        <button
+          type="button"
+          onclick="closeMobileHamburgerMenu(); confirmClearAllData();"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-rose-600 font-bold transition cursor-pointer"
+        >
+          <span>🗑️ 清除所有資料</span>
+          <span class="text-xs font-normal text-rose-400">重設此旅程</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 首頁視圖：建立與我的旅程列表 (#/) ==================== -->
+  <section id="homeLobbyView" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6">
+    <div class="bg-white rounded-3xl border border-duck-200 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900">我的旅遊規劃清單</h1>
+        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">每份旅程皆擁有獨立專屬網址，分享連結即可與旅伴同步編輯，請謹慎分享專屬的網址，無行程的旅程規劃不會保存。</p>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+        <button
+          type="button"
+          onclick="createNewTrip()"
+          class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-black text-sm shadow-sm transition cursor-pointer"
+        >＋ 建立新旅程</button>
+      </div>
+    </div>
+
+    <!-- 本地紀錄清單 -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="font-bold text-base text-slate-800">📂 最近開啟與建立的旅程</h2>
+        <span id="homeHistoryCount" class="text-xs text-slate-400">共 0 份旅程</span>
+      </div>
+      <div id="homeHistoryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 主內容區：單一旅程編輯視圖 (#/schedules/:id) ==================== -->
+  <main id="scheduleWorkspaceView" class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- 左側主區：行程表與交通連接（桌面版佔 8 欄） -->
+      <section class="lg:col-span-8 space-y-4">
+        <div class="bg-white rounded-3xl border border-duck-200 shadow-xs overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 bg-duck-100/80 border-b border-duck-200 flex items-center justify-between gap-2">
+            <h2 class="font-bold text-base sm:text-lg text-slate-900">🗺️ 行程</h2>
+            <button
+              type="button"
+              onclick="openRowModal()"
+              class="px-3.5 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-xs sm:text-sm shadow-2xs transition cursor-pointer"
+            >＋ 新增行程</button>
+          </div>
+
+          <!-- 桌面版表格（md 以上顯示，免水平滾動、依百分比比例分配欄位寬度） -->
+          <div class="hidden md:block table-sticky-header">
+            <table class="w-full table-fixed text-left border-collapse text-sm">
               <thead>
-                <tr class="bg-duck-200 text-slate-800 text-xs font-bold uppercase tracking-wider border-b border-duck-300">
-                  <th class="py-3 px-3 w-28">日期</th>
-                  <th class="py-3 px-2.5 w-24">預估時間</th>
-                  <th class="py-3 px-3 min-w-[165px]">行程地點 / 交通方式</th>
-                  <th class="py-3 px-3 min-w-[160px]">內容／安排</th>
-                  <th class="py-3 px-3 w-36 text-right">預算／估價 (NT$)</th>
-                  <th class="py-3 px-3 min-w-[160px]">參與者與分帳</th>
-                  <th class="py-3 px-3 min-w-[140px]">備註／待確認</th>
-                  <th class="py-3 px-2.5 w-20 text-center">操作</th>
+                <tr class="bg-duck-50 border-b border-duck-200 text-xs font-bold text-slate-700">
+                  <th class="py-2.5 px-2 w-[9%]">日期</th>
+                  <th class="py-2.5 px-2 w-[10%]">預估時間</th>
+                  <th class="py-2.5 px-2 w-[16%]">行程地點</th>
+                  <th class="py-2.5 px-2.5 w-[24%]">內容／安排</th>
+                  <th class="py-2.5 px-2 w-[11%] text-right">預算／估價</th>
+                  <th class="py-2.5 px-2 w-[13%]">參與者與分帳</th>
+                  <th class="py-2.5 px-2 w-[11%]">備註／待確認</th>
+                  <th class="py-2.5 px-1.5 w-[6%] text-center">操作</th>
                 </tr>
               </thead>
-              <tbody id="desktopTableBody" class="divide-y divide-duck-100 text-sm">
-                <!-- JS 動態渲染 -->
-              </tbody>
+              <tbody id="desktopTableBody" class="divide-y divide-duck-100"></tbody>
             </table>
           </div>
-          <!-- 表格底部快速新增列 -->
-          <div class="bg-duck-50/80 border-t border-duck-200 px-4 py-2.5 flex items-center justify-between">
-            <button onclick="openRowModal()" class="text-sm font-semibold text-duck-900 hover:text-slate-900 flex items-center gap-1">
-              <span>＋ 新增一個行程地點</span>
-            </button>
-            <span class="text-xs text-slate-400">💡 提示：拖曳左側把手可調整順序；直接點擊表格欄位即可原地修改！</span>
-          </div>
-        </div>
 
-        <!-- 手機版：響應式卡片清單 (md 以下顯示) -->
-        <div id="mobileCardList" class="md:hidden flex flex-col gap-3">
-          <!-- JS 動態渲染 -->
+          <!-- 手機版卡片列表（md 以下顯示） -->
+          <div id="mobileCardList" class="md:hidden p-3 space-y-2.5 bg-duck-50/40"></div>
+
+          <!-- 底部快速新增列 -->
+          <div class="p-3 bg-duck-50/60 border-t border-duck-100 flex justify-center">
+            <button
+              type="button"
+              onclick="openRowModal()"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white hover:bg-duck-100 border border-duck-300 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer"
+            >＋ 新增行程</button>
+          </div>
         </div>
       </section>
 
-      <!-- 右側 / 下方：即時預算與最少筆數結算面板 (佔約 32% 寬度，電腦版 Sticky 固定) -->
-      <aside id="settlementSection" class="w-full lg:w-[32%] lg:sticky lg:top-[132px] flex flex-col gap-4">
-
-        <!-- 1. 預算總覽卡片 -->
-        <div class="bg-white rounded-2xl border border-duck-300 shadow-xs p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-base text-slate-800 flex items-center gap-1.5">
-              <span>💰 即時預算總覽</span>
-            </h3>
-            <span class="text-xs bg-duck-100 text-duck-900 font-semibold px-2.5 py-0.5 rounded-full">即時連動</span>
+      <!-- 右側欄：即時預算與最少筆數結算（桌面版佔 4 欄並 Sticky 停留） -->
+      <aside id="settlementSection" class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="bg-white rounded-3xl border border-duck-200 shadow-xs p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base sm:text-lg text-slate-900">💰 即時預算與智慧結算</h2>
+            <span class="text-[11px] bg-duck-100 text-slate-700 font-semibold px-2 py-0.5 rounded-full">即時連動</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-duck-100/80 rounded-xl p-3 border border-duck-200">
-              <div class="text-xs text-slate-600 mb-0.5">旅程總花費</div>
-              <div id="summaryTotalSpent" class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">NT$ 0</div>
+          <!-- 總花費與人均卡片 -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-duck-100 rounded-xl p-3 border border-duck-300">
+              <div class="text-xs text-slate-700 font-medium">旅程總花費</div>
+              <div id="summaryTotalSpent" class="text-lg sm:text-xl font-black text-slate-900 mt-0.5 tabular-nums">NT$ 0</div>
             </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div class="text-xs text-slate-600 mb-0.5">每人平均參考</div>
-              <div id="summaryAvgPerPerson" class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">NT$ 0</div>
+            <div class="bg-duck-50 rounded-xl p-3 border border-duck-200">
+              <div class="text-xs text-slate-600 font-medium">每人平均支出</div>
+              <div id="summaryAvgPerPerson" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 tabular-nums">NT$ 0</div>
             </div>
           </div>
-        </div>
 
-        <!-- 2. 最少筆數智慧結算卡片 -->
-        <div class="bg-white rounded-2xl border-2 border-duck-400 shadow-sm p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h3 class="font-bold text-base text-slate-900 flex items-center gap-1.5">
-                <span>⚡ 最少筆數結算建議</span>
-              </h3>
-              <p class="text-xs text-slate-500 mt-0.5">自動抵銷中間轉手，用最少轉帳次數結清</p>
+          <!-- 最少筆數智慧結算 -->
+          <div class="border-t border-duck-100 pt-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm text-slate-800">⚡ 最少筆數轉帳結算</h3>
+              <button
+                onclick="copySettlementText()"
+                class="text-xs bg-duck-200 hover:bg-duck-300 text-slate-900 font-semibold px-2.5 py-1 rounded-lg transition cursor-pointer"
+              >📋 複製結果</button>
             </div>
-            <button
-              onclick="copySettlementText()"
-              class="inline-flex items-center gap-1 bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-xs px-3 py-2 rounded-xl shadow-xs transition shrink-0 cursor-pointer"
-            >
-              <span>📋 複製結果</span>
-            </button>
+            <div id="settlementList" class="space-y-2"></div>
           </div>
 
-          <div id="settlementList" class="mt-3 flex flex-col gap-2">
-            <!-- JS 動態渲染最少筆數轉帳建議 -->
+          <!-- 個人收支淨額明細 -->
+          <div class="border-t border-duck-100 pt-3.5 space-y-2">
+            <h3 class="font-bold text-sm text-slate-800">📊 旅伴個人收支明細</h3>
+            <div id="memberBalanceList" class="divide-y divide-slate-100 text-xs"></div>
           </div>
         </div>
-
-        <!-- 3. 個人墊付與應分攤明細表 -->
-        <div class="bg-white rounded-2xl border border-duck-200 shadow-xs p-4 sm:p-5">
-          <h3 class="font-bold text-sm text-slate-800 mb-3 flex items-center justify-between">
-            <span>📊 個人收支淨額明細</span>
-            <span class="text-xs font-normal text-slate-400">墊付 − 應付 ＝ 淨額</span>
-          </h3>
-          <div id="memberBalanceList" class="flex flex-col gap-2 text-sm">
-            <!-- JS 動態渲染 -->
-          </div>
-        </div>
-
       </aside>
     </div>
   </main>
 
-  <!-- ==================== 彈窗 1：新增 / 編輯行程與不規則分帳 ==================== -->
+  <!-- ==================== 彈窗 1：新增 / 編輯行程地點 ==================== -->
   <div id="rowModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-duck-300 overflow-hidden my-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-duck-300 overflow-hidden my-auto">
       <div class="bg-duck-300 px-5 py-3.5 flex items-center justify-between">
-        <h3 id="rowModalTitle" class="font-bold text-lg text-slate-900">新增行程與分帳</h3>
+        <h3 id="rowModalTitle" class="font-bold text-lg text-slate-900">新增行程地點與分帳</h3>
         <button onclick="closeRowModal()" class="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-slate-700 font-bold">✕</button>
       </div>
-
-      <form id="rowForm" onsubmit="saveRowForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <form onsubmit="saveRowForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="editRowId" />
-
-        <!-- 基本行程欄位 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">日期 *</label>
-            <input id="fDate" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none" />
+            <input id="fDate" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">預估時間 (選填)</label>
-            <input id="fTime" type="text" placeholder="例如：09:30 或 上午" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">預估時間</label>
+            <input id="fTime" type="text" placeholder="例如：09:30 - 11:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">行程地點 (單一地點) *</label>
-            <input id="fSpot" type="text" required placeholder="例如：清水寺、高鐵左營站" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">行程地點名稱 *</label>
+            <input id="fSpot" type="text" required placeholder="例如：清水寺" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Google 地圖連結 (選填，留空自動搜尋)</label>
-            <input id="fMapUrl" type="url" placeholder="https://maps.google.com/..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Google 地圖網址（選填）</label>
+            <input id="fMapUrl" type="url" placeholder="留空則自動依地點搜尋" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">內容／安排</label>
-            <textarea id="fContent" rows="2" placeholder="例如：參觀本堂與音羽瀑布、求御守" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none"></textarea>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">備註／待確認</label>
-            <textarea id="fNote" rows="2" placeholder="例如：需提前線上預約門票、確認是否公休" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none"></textarea>
-          </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">內容／安排</label>
+          <textarea id="fContent" rows="2" placeholder="參觀重點、預約編號、必吃美食..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none"></textarea>
         </div>
 
-        <!-- 預算與不規則分帳設定區塊 -->
-        <div class="bg-duck-50 rounded-2xl p-4 border border-duck-300 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-900 flex items-center gap-1.5">💰 預算與分帳設定</span>
-            <div class="inline-flex rounded-xl bg-white p-1 border border-duck-300 text-xs font-bold">
-              <button type="button" id="modeEqualBtn" onclick="setSplitMode('equal')" class="px-3 py-1 rounded-lg bg-duck-500 text-slate-900 transition">平均分攤</button>
-              <button type="button" id="modeCustomBtn" onclick="setSplitMode('custom')" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">不規則自訂金額</button>
-            </div>
-          </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">備註／待確認</label>
+          <input id="fNote" type="text" placeholder="例如：需提前線上購票、週三公休" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
+        </div>
 
+        <!-- 預算與分帳區塊 -->
+        <div class="bg-duck-50 rounded-2xl p-3.5 border border-duck-200 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">預算／總金額 (NT$)</label>
-              <input id="fAmount" type="number" min="0" step="1" value="0" oninput="onAmountOrModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-bold text-slate-900 focus:border-duck-600 outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">預算／花費金額 (NT$)</label>
+              <input id="fAmount" type="number" min="0" step="1" value="0" oninput="onAmountOrModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold focus:border-duck-600 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">誰先墊付？</label>
-              <select id="fPayer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-duck-600 outline-none"></select>
+              <label class="block text-xs font-bold text-slate-700 mb-1">先墊付的人</label>
+              <select id="fPayer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold focus:border-duck-600 outline-none"></select>
             </div>
           </div>
 
-          <!-- 參與者勾選與自訂金額列表 -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-bold text-slate-700">參與分攤者 (預設全員參與，可自由勾選或調整)</label>
-              <div class="flex gap-2 text-xs">
-                <button type="button" onclick="toggleAllParticipants(true)" class="text-duck-900 hover:underline font-medium">全選</button>
-                <button type="button" onclick="toggleAllParticipants(false)" class="text-slate-500 hover:underline">全不選</button>
-              </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-xl bg-white p-1 border border-duck-200 text-xs font-bold">
+              <button type="button" id="modeEqualBtn" onclick="setSplitMode('equal')" class="px-3 py-1 rounded-lg bg-duck-500 text-slate-900">平均分攤</button>
+              <button type="button" id="modeCustomBtn" onclick="setSplitMode('custom')" class="px-3 py-1 rounded-lg text-slate-600">自訂金額（不規則）</button>
             </div>
+            <div class="flex items-center gap-2 text-xs">
+              <button type="button" onclick="toggleAllParticipants(true)" class="text-duck-900 hover:underline font-semibold">全選</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="toggleAllParticipants(false)" class="text-slate-500 hover:underline">全不選</button>
+            </div>
+          </div>
 
-            <div id="fParticipantsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <!-- JS 動態生成每位參與者勾選框與金額輸入 -->
-            </div>
+          <div id="fParticipantsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
 
-            <!-- 分帳即時試算提示列 -->
-            <div id="splitValidationBar" class="mt-2 text-xs font-medium px-3 py-2 rounded-xl bg-white border border-duck-200 flex items-center justify-between">
-              <span id="splitSummaryText" class="text-slate-600">每人平均：NT$ 0</span>
-              <span id="splitDiffText" class="font-bold text-emerald-600">✓ 金額吻合</span>
-            </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-duck-200">
+            <span id="splitSummaryText" class="text-slate-600 font-medium"></span>
+            <span id="splitDiffText" class="font-bold text-emerald-600"></span>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeRowModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">取消</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shadow-sm transition cursor-pointer">儲存並更新結算</button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRowModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shadow-xs">儲存行程</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 1B：編輯行程間交通連接列 ==================== -->
+  <!-- ==================== 彈窗 2：編輯行程間交通與分帳 ==================== -->
   <div id="transitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-duck-300 overflow-hidden my-auto">
-      <div class="bg-slate-800 px-5 py-3.5 flex items-center justify-between text-white">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-lg">🧭</span>
-          <h3 id="transitModalTitle" class="font-bold text-base sm:text-lg truncate">編輯行程間交通與分帳</h3>
-        </div>
-        <button onclick="closeTransitModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold shrink-0">✕</button>
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-duck-300 overflow-hidden my-auto">
+      <div class="bg-duck-300 px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">🧭 編輯行程間移動交通與分帳</h3>
+        <button onclick="closeTransitModal()" class="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-slate-700 font-bold">✕</button>
       </div>
-
-      <form id="transitForm" onsubmit="saveTransitForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+      <form onsubmit="saveTransitForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="editTransitKey" />
 
-        <!-- 起訖地點提示 -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
-          <span id="transitFromLabel" class="font-bold text-slate-800 truncate">起點</span>
-          <span class="text-duck-700 font-black shrink-0">➔</span>
-          <span id="transitToLabel" class="font-bold text-slate-800 truncate">終點</span>
+        <div class="bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200 flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
+          <span id="transitFromLabel" class="truncate">起點</span>
+          <span class="text-duck-700 shrink-0">➔ 移動至 ➔</span>
+          <span id="transitToLabel" class="truncate">終點</span>
         </div>
 
-        <!-- 交通方式 ICON 選擇器 -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-2">選擇交通方式</label>
-          <div id="tModeSelector" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            <!-- JS 動態生成 6 種交通方式按鈕 -->
-          </div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">選擇交通方式</label>
+          <div id="tModeSelector" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
         </div>
 
-        <!-- 預估交通時間 -->
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-bold text-slate-700">預估交通時間</label>
-            <button
-              type="button"
-              onclick="fetchTransitDurationInModal()"
-              class="inline-flex items-center gap-1 text-xs font-bold text-duck-900 bg-duck-100 hover:bg-duck-200 px-2.5 py-1 rounded-lg border border-duck-300 transition cursor-pointer"
-              title="透過 Google 地圖自動估算預估時間"
-            >
-              <span>⚡ 自動估算時間</span>
-            </button>
-          </div>
-          <input id="tDuration" type="text" placeholder="例如：約 35 分鐘、1 小時 20 分" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none" />
-        </div>
-
-        <!-- 內容／安排 與 備註／待確認 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">內容／安排 (班次、路線)</label>
-            <textarea id="tContent" rows="2" placeholder="例如：搭乘 HARUKA 特急列車直達、公車 207 號" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none"></textarea>
+            <label class="block text-xs font-bold text-slate-700 mb-1">預估交通時間</label>
+            <div class="flex gap-1.5">
+              <input id="tDuration" type="text" placeholder="例如：約 25 分鐘" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
+              <button
+                type="button"
+                onclick="fetchTransitDurationInModal()"
+                class="px-3 py-2 rounded-xl bg-duck-100 hover:bg-duck-200 border border-duck-300 text-xs font-bold text-slate-800 shrink-0 cursor-pointer"
+                title="透過 Google 地圖自動估算預估時間"
+              >⚡ 自動估算</button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">備註／待確認</label>
-            <textarea id="tNote" rows="2" placeholder="例如：記得刷 ICOCA、確認末班車時間" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 focus:ring-2 focus:ring-duck-200 outline-none"></textarea>
+            <input id="tNote" type="text" placeholder="例如：可使用 ICOCA、需預約指定席" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none" />
           </div>
         </div>
 
-        <!-- 交通預算與不規則分帳設定區塊 -->
-        <div class="bg-duck-50 rounded-2xl p-4 border border-duck-300 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-900 flex items-center gap-1.5">💰 交通費用與分帳設定</span>
-            <div class="inline-flex rounded-xl bg-white p-1 border border-duck-300 text-xs font-bold">
-              <button type="button" id="tModeEqualBtn" onclick="setTransitSplitMode('equal')" class="px-3 py-1 rounded-lg bg-duck-500 text-slate-900 transition">平均分攤</button>
-              <button type="button" id="tModeCustomBtn" onclick="setTransitSplitMode('custom')" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">不規則自訂金額</button>
-            </div>
-          </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">內容／路線安排</label>
+          <textarea id="tContent" rows="2" placeholder="搭乘路線、轉乘站點、班次時刻..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none"></textarea>
+        </div>
 
+        <!-- 交通預算與分帳區塊 -->
+        <div class="bg-duck-50 rounded-2xl p-3.5 border border-duck-200 space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">交通費總金額 (NT$)</label>
-              <input id="tAmount" type="number" min="0" step="1" value="0" oninput="setTransitSplitMode(currentTransitSplitMode)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-bold text-slate-900 focus:border-duck-600 outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">交通費用 (NT$)</label>
+              <input id="tAmount" type="number" min="0" step="1" value="0" oninput="setTransitSplitMode(currentTransitSplitMode)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold focus:border-duck-600 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">誰先墊付？</label>
-              <select id="tPayer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-duck-600 outline-none"></select>
+              <label class="block text-xs font-bold text-slate-700 mb-1">先墊付的人</label>
+              <select id="tPayer" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold focus:border-duck-600 outline-none"></select>
             </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-bold text-slate-700">參與分攤者</label>
-              <div class="flex gap-2 text-xs">
-                <button type="button" onclick="toggleAllTransitParticipants(true)" class="text-duck-900 hover:underline font-medium">全選</button>
-                <button type="button" onclick="toggleAllTransitParticipants(false)" class="text-slate-500 hover:underline">全不選</button>
-              </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-xl bg-white p-1 border border-duck-200 text-xs font-bold">
+              <button type="button" id="tModeEqualBtn" onclick="setTransitSplitMode('equal')" class="px-3 py-1 rounded-lg bg-duck-500 text-slate-900">平均分攤</button>
+              <button type="button" id="tModeCustomBtn" onclick="setTransitSplitMode('custom')" class="px-3 py-1 rounded-lg text-slate-600">自訂金額（不規則）</button>
             </div>
-
-            <div id="tParticipantsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-
-            <div class="mt-2 text-xs font-medium px-3 py-2 rounded-xl bg-white border border-duck-200 flex items-center justify-between">
-              <span id="tSplitSummaryText" class="text-slate-600">每人平均：NT$ 0</span>
-              <span id="tSplitDiffText" class="font-bold text-emerald-600">✓ 金額吻合</span>
+            <div class="flex items-center gap-2 text-xs">
+              <button type="button" onclick="toggleAllTransitParticipants(true)" class="text-duck-900 hover:underline font-semibold">全選</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="toggleAllTransitParticipants(false)" class="text-slate-500 hover:underline">全不選</button>
             </div>
+          </div>
+
+          <div id="tParticipantsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-duck-200">
+            <span id="tSplitSummaryText" class="text-slate-600 font-medium"></span>
+            <span id="tSplitDiffText" class="font-bold text-emerald-600"></span>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeTransitModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">取消</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shadow-sm transition cursor-pointer">儲存交通設定</button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTransitModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shadow-xs">儲存交通資訊</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2：旅伴管理 ==================== -->
+  <!-- ==================== 彈窗 3：旅伴管理 ==================== -->
   <div id="memberModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-duck-300 overflow-hidden">
       <div class="bg-duck-300 px-5 py-3.5 flex items-center justify-between">
@@ -513,198 +568,75 @@
             placeholder="輸入新旅伴名字..."
             class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-duck-600 outline-none"
           />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shrink-0 cursor-pointer">＋ 新增</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-sm shrink-0">＋ 新增</button>
         </form>
-        <div class="text-xs text-slate-500">💡 點擊下方名字可直接原地修改，所有行程與分帳會自動同步更名。</div>
-        <div id="memberModalList" class="max-h-64 overflow-y-auto space-y-2"></div>
+        <p class="text-xs text-slate-500">💡 直接點擊下方旅伴名字即可修改名稱，所有分帳會自動同步更新。</p>
+        <div id="memberModalList" class="space-y-2 max-h-64 overflow-y-auto"></div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 3：Google Sheet 同步設定 ==================== -->
-  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-duck-300 overflow-hidden my-auto">
+  <!-- ==================== 彈窗 4：分享專屬共編連結（Capability URL） ==================== -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-duck-300 overflow-hidden">
       <div class="bg-duck-300 px-5 py-3.5 flex items-center justify-between">
-        <h3 class="font-bold text-lg text-slate-900">☁️ Google Sheet 跨裝置自動同步設定</h3>
-        <button onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-slate-700 font-bold">✕</button>
+        <h3 class="font-bold text-lg text-slate-900">🔗 分享專屬共編連結</h3>
+        <button onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-slate-700 font-bold">✕</button>
       </div>
-      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 網頁應用程式網址 (URL)</label>
-          <div class="flex flex-col sm:flex-row gap-2">
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">此旅程的專屬連結（取得連結的旅伴可直接開啟共編）</label>
+          <div class="flex gap-2">
             <input
-              id="gasUrlInput"
-              type="url"
-              placeholder="https://script.google.com/macros/s/...../exec"
-              class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:border-duck-600 outline-none"
+              id="shareUrlInput"
+              type="text"
+              readonly
+              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 outline-none select-all"
             />
-            <button onclick="saveGasUrl()" class="px-4 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">儲存並連線測試</button>
-          </div>
-          <div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
-            <button onclick="manualPullFromSheet()" class="text-blue-600 hover:underline font-medium">⬇️ 從雲端載入全部分頁</button>
-            <button onclick="manualPushToSheet()" class="text-slate-700 hover:underline font-medium">⬆️ 立即儲存目前旅程</button>
-            <button onclick="manualPushAllTripsToSheet()" class="text-emerald-600 hover:underline font-medium">⬆️ 將全部旅程同步至試算表分頁</button>
-            <button onclick="clearGasUrl()" class="text-rose-500 hover:underline">中斷雲端連結</button>
+            <button
+              type="button"
+              onclick="copyShareUrl()"
+              class="px-4 py-2 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-xs shrink-0 cursor-pointer"
+            >📋 複製</button>
           </div>
         </div>
 
-        <!-- 步驟教學與一鍵複製 GAS 程式碼 -->
-        <div class="border-t border-slate-200 pt-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-xs text-slate-800">📖 首次設定只需 3 步驟（一分頁＝一趟旅程）：</span>
-            <button onclick="copyGasScript()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">📋 複製 Apps Script 程式碼</button>
-          </div>
-          <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <li>開啟一個新的 <a href="https://sheets.new" target="_blank" class="text-blue-600 underline font-medium">Google 試算表 (sheets.new)</a>，點選上方選單「<strong>擴充功能</strong>」＞「<strong>Apps Script</strong>」。</li>
-            <li>清空編輯器原本內容，貼上上方複製的程式碼並按儲存（磁片圖示）。</li>
-            <li>點選右上角「<strong>部署</strong>」＞「<strong>新增部署作業</strong>」＞類型選「<strong>網頁應用程式</strong>」，將「誰可以存取」設為「<strong>所有人</strong>」，部署後複製產生的網址貼回上方即可！</li>
-          </ol>
-          <pre id="gasCodeBlock" class="bg-slate-900 text-emerald-300 text-[11px] p-3 rounded-xl overflow-x-auto font-mono leading-relaxed select-all">function doGet(e) {
-  var params = (e && e.parameter) ? e.parameter : {};
-  if (params.action === "directions") {
-    return handleDirectionsRequest(params);
-  }
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheets = ss.getSheets();
-  var trips = [];
-  for (var i = 0; i &lt; sheets.length; i++) {
-    var sh = sheets[i];
-    var raw = sh.getRange("A1").getValue();
-    if (raw) {
-      try {
-        var parsed = JSON.parse(raw);
-        if (parsed &amp;&amp; typeof parsed === "object" &amp;&amp; Array.isArray(parsed.members)) {
-          parsed.sheetName = sh.getName();
-          if (!parsed.title) parsed.title = sh.getName();
-          if (!parsed.id) parsed.id = "trip_" + i + "_" + sh.getSheetId();
-          trips.push(parsed);
-        }
-      } catch (err) {}
-    }
-  }
-  return ContentService.createTextOutput(JSON.stringify({
-    ok: true,
-    multiTrip: true,
-    trips: trips
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleDirectionsRequest(params) {
-  try {
-    var origin = params.origin || "";
-    var destination = params.destination || "";
-    var modeStr = (params.mode || "car").toLowerCase();
-    if (!origin || !destination) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "缺少起點或終點" })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    var finder = Maps.newDirectionFinder()
-      .setOrigin(origin)
-      .setDestination(destination)
-      .setLanguage("zh-TW");
-
-    var modeEnum = Maps.DirectionFinder.Mode.DRIVING;
-    if (modeStr === "transit") modeEnum = Maps.DirectionFinder.Mode.TRANSIT;
-    else if (modeStr === "walk" || modeStr === "walking") modeEnum = Maps.DirectionFinder.Mode.WALKING;
-    else if (modeStr === "bike" || modeStr === "bicycling") modeEnum = Maps.DirectionFinder.Mode.BICYCLING;
-    finder.setMode(modeEnum);
-
-    var res = finder.getDirections();
-    if (!res || !res.routes || res.routes.length === 0) {
-      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "找不到對應路線" })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    var leg = res.routes[0].legs[0];
-    var seconds = leg.duration.value;
-    var mins = Math.max(1, Math.round(seconds / 60));
-    var formatted = mins >= 60
-      ? ("約 " + Math.floor(mins / 60) + " 小時 " + (mins % 60 > 0 ? (mins % 60) + " 分" : ""))
-      : ("約 " + mins + " 分鐘");
-
-    return ContentService.createTextOutput(JSON.stringify({
-      ok: true,
-      durationText: formatted.trim(),
-      distanceText: leg.distance.text || ""
-    })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function sanitizeSheetName(name) {
-  var cleaned = String(name || "未命名旅程").replace(/[\[\]\*\/\\\?\:]/g, "_").trim();
-  if (!cleaned) cleaned = "未命名旅程";
-  return cleaned.substring(0, 80);
-}
-
-function getUniqueSheetName(ss, desiredName, excludeSheet) {
-  var base = sanitizeSheetName(desiredName);
-  var candidate = base;
-  var counter = 2;
-  while (true) {
-    var existing = ss.getSheetByName(candidate);
-    if (!existing || (excludeSheet &amp;&amp; existing.getSheetId() === excludeSheet.getSheetId())) {
-      return candidate;
-    }
-    candidate = base + " (" + counter + ")";
-    counter++;
-  }
-}
-
-function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var payload = JSON.parse(e.postData.contents);
-  var action = payload.action || "saveTrip";
-
-  if (action === "deleteTrip") {
-    var delName = sanitizeSheetName(payload.sheetName || payload.title || "");
-    var delSheet = ss.getSheetByName(delName);
-    if (delSheet) {
-      if (ss.getSheets().length &gt; 1) {
-        ss.deleteSheet(delSheet);
-      } else {
-        delSheet.clear();
-        delSheet.setName("未命名旅程");
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: "deleted" })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  var trip = payload.trip ? payload.trip : payload;
-  var prevSheetName = payload.prevSheetName ? sanitizeSheetName(payload.prevSheetName) : "";
-  var desiredName = sanitizeSheetName(trip.title || "我的新旅程");
-
-  var targetSheet = null;
-  if (prevSheetName) {
-    targetSheet = ss.getSheetByName(prevSheetName);
-  }
-  if (!targetSheet) {
-    targetSheet = ss.getSheetByName(desiredName);
-  }
-  if (!targetSheet) {
-    var sheets = ss.getSheets();
-    if (sheets.length === 1 &amp;&amp; !sheets[0].getRange("A1").getValue()) {
-      targetSheet = sheets[0];
-    } else {
-      targetSheet = ss.insertSheet();
-    }
-  }
-
-  var finalName = getUniqueSheetName(ss, desiredName, targetSheet);
-  if (targetSheet.getName() !== finalName) {
-    targetSheet.setName(finalName);
-  }
-  trip.sheetName = finalName;
-
-  targetSheet.getRange("A1").setValue(JSON.stringify(trip));
-  targetSheet.getRange("A2").setValue("最後同步時間：" + new Date().toLocaleString());
-
-  return ContentService.createTextOutput(JSON.stringify({
-    status: "ok",
-    sheetName: finalName
-  })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
+        <!-- 安全提醒警告框 -->
+        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-950 leading-relaxed">
+          <span class="text-base shrink-0">⚠️</span>
+          <p class="font-semibold">此連結等同於旅程規劃的密碼，獲得連結即可進行編輯、刪除，分享請謹慎。</p>
         </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="closeShareModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：雲端版本衝突防覆蓋確認 ==================== -->
+  <div id="conflictModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-2 border-amber-400 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">⚡</div>
+        <div class="space-y-1">
+          <h4 class="font-black text-base text-slate-900">雲端有最新進度，是否先載入？</h4>
+          <p id="conflictDescText" class="text-xs text-slate-600 leading-relaxed">
+            偵測到旅伴剛剛更新過這份旅程，若直接儲存將會覆蓋對方的最新修改。
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2.5 pt-1">
+        <button
+          type="button"
+          id="conflictForceBtn"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-300 text-slate-600 hover:text-rose-600 text-xs font-bold transition cursor-pointer"
+        >強制覆蓋</button>
+        <button
+          type="button"
+          id="conflictLoadBtn"
+          class="flex-[1.5] py-2.5 px-4 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 text-sm font-black shadow-sm transition cursor-pointer"
+        >載入雲端版本</button>
       </div>
     </div>
   </div>
@@ -717,25 +649,40 @@ function doPost(e) {
     </div>
   </div>
 
+  <!-- 手機版右下角：回到行程頂部浮動按鈕 -->
+  <button
+    id="scrollToTopBtn"
+    type="button"
+    onclick="scrollToPageTop()"
+    class="md:hidden fixed bottom-5 right-4 z-30 w-11 h-11 rounded-full bg-duck-500 hover:bg-duck-600 active:scale-95 text-slate-900 font-black text-lg shadow-lg border border-duck-600 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-200 cursor-pointer"
+    aria-label="回到行程頂部"
+    title="回到行程頂部"
+  >↑</button>
+
   <!-- 確認對話框 (取代 confirm) -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-duck-300 space-y-4">
       <h4 id="confirmTitle" class="font-bold text-base text-slate-900">確認操作</h4>
-      <p id="confirmDesc" class="text-sm text-slate-600">確定要執行此操作嗎？</p>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">取消</button>
-        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold">確定</button>
+      <p id="confirmDesc" class="text-sm text-slate-600 leading-relaxed">確定要執行此操作嗎？</p>
+      <div class="space-y-1.5 pt-1">
+        <div class="flex items-center justify-end gap-2">
+          <button id="confirmCancelBtn" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">取消</button>
+          <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold shadow-xs cursor-pointer">確定</button>
+        </div>
+        <p id="confirmSubNote" class="hidden text-right text-[11px] text-rose-500 font-medium"></p>
       </div>
     </div>
   </div>
 
   <script>
-    // ==================== 全域狀態與預設範例資料 ====================
-    const STORAGE_KEY = 'travel_duck_v3_trips';
-    const LEGACY_STORAGE_KEY = 'travel_duck_v2_data';
-    const GAS_URL_KEY = 'travel_duck_v1_gas_url';
+    // ==================== 開發者中央 Google Sheet 資料庫設定 ====================
+    const DEVELOPER_GAS_URL = 'https://script.google.com/macros/s/AKfycbyLHbylbYLohVpmj6pKkVX7nPnpo1Z8vdHr5v__1hVd3iooKxmLSX0H7m2gchCK-oWaig/exec';
 
-    // 支援的 6 種交通方式設定（預設為汽車 car）
+    // ==================== 全域狀態與 Capability URL 路由設定 ====================
+    const STORAGE_KEY = 'travel_duck_v4_schedules';
+    const HISTORY_INDEX_KEY = 'travel_duck_v4_history_index';
+    const LEGACY_STORAGE_KEY = 'travel_duck_v3_trips';
+
     const TRANSPORT_MODES = [
       { key: 'plane', label: '飛機', icon: '✈️' },
       { key: 'transit', label: '公共運輸', icon: '🚆' },
@@ -745,6 +692,23 @@ function doPost(e) {
       { key: 'walk', label: '走路', icon: '🚶' }
     ];
 
+    function generateNanoId(size = 12) {
+      const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-';
+      let id = '';
+      if (window.crypto && window.crypto.getRandomValues) {
+        const bytes = new Uint8Array(size);
+        window.crypto.getRandomValues(bytes);
+        for (let i = 0; i < size; i++) {
+          id += alphabet[bytes[i] % alphabet.length];
+        }
+      } else {
+        for (let i = 0; i < size; i++) {
+          id += alphabet[Math.floor(Math.random() * alphabet.length)];
+        }
+      }
+      return id;
+    }
+
     function getTodayStr() {
       const d = new Date();
       const yyyy = d.getFullYear();
@@ -753,33 +717,27 @@ function doPost(e) {
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    function generateTripId() {
-      return `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    }
-
-    function createCleanState(customTitle = '我的新旅程 🦆') {
+    function createCleanState(customTitle = '我的新旅程 🦆', customId = '', isLocalDraft = false) {
       const today = getTodayStr();
+      const now = Date.now();
       return {
-        id: generateTripId(),
-        sheetName: customTitle,
+        id: customId || generateNanoId(12),
         title: customTitle,
+        updatedAt: now,
         startDate: today,
         endDate: today,
         members: ['旅伴 A', '旅伴 B'],
         rows: [],
-        transits: {}
+        transits: {},
+        _isLocalDraft: isLocalDraft
       };
     }
 
-    let tripsStore = {
-      activeTripId: '',
-      trips: []
-    };
-
-    const initialTrip = createCleanState();
-    tripsStore.activeTripId = initialTrip.id;
-    tripsStore.trips = [initialTrip];
-    let appState = initialTrip;
+    let schedulesMap = {};
+    let historyIndex = [];
+    let appState = createCleanState();
+    let lastSyncedUpdatedAt = 0;
+    let currentRouteView = 'schedule';
 
     let selectedDateFilter = 'ALL';
     let confirmCallback = null;
@@ -790,54 +748,354 @@ function doPost(e) {
     let touchDragRowId = null;
     let gasSyncTimer = null;
 
+    // ==================== Hash 路由解析與導航 (#/ 與 #/schedules/:id) ====================
+    function parseHashRoute() {
+      const rawHash = window.location.hash || '';
+      const [pathPart] = rawHash.replace(/^#/, '').split('?');
+
+      const match = pathPart.match(/^\/schedules\/([A-Za-z0-9_-]+)$/);
+      if (match && match[1]) {
+        return { view: 'schedule', scheduleId: match[1] };
+      }
+      if (pathPart === '/' || pathPart === '/schedules') {
+        return { view: 'home', scheduleId: '' };
+      }
+      return { view: 'root', scheduleId: '' };
+    }
+
+    function navigateToSchedule(scheduleId, replace = false) {
+      const targetHash = `#/schedules/${scheduleId}`;
+      if (replace) {
+        history.replaceState(null, '', targetHash);
+        handleRouteChange();
+      } else if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      } else {
+        handleRouteChange();
+      }
+    }
+
+    function navigateToHome() {
+      saveCurrentScheduleToLocal();
+      const targetHash = '#/';
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      } else {
+        handleRouteChange();
+      }
+    }
+
     // ==================== 初始化與資料持久化 ====================
     window.addEventListener('DOMContentLoaded', () => {
+      loadLocalStorageCache();
+      bindHeaderInputs();
+
+      if (getGasUrl()) {
+        updateSyncIndicator('idle', '雲端連線就緒');
+      } else {
+        updateSyncIndicator('idle', '本機暫存模式');
+      }
+
+      handleRouteChange();
+    });
+
+    window.addEventListener('hashchange', () => {
+      handleRouteChange();
+    });
+
+    function loadLocalStorageCache() {
       try {
-        const savedGasUrl = localStorage.getItem(GAS_URL_KEY);
-        if (savedGasUrl) {
-          document.getElementById('gasUrlInput').value = savedGasUrl;
-          updateSyncIndicator('idle', '已連結雲端');
+        const rawMap = localStorage.getItem(STORAGE_KEY);
+        if (rawMap) {
+          const parsed = JSON.parse(rawMap);
+          if (parsed && typeof parsed === 'object') {
+            Object.entries(parsed).forEach(([id, item]) => {
+              if (item && typeof item === 'object') {
+                const norm = normalizeState({ ...item, id });
+                if (Array.isArray(norm.rows) && norm.rows.length > 0) {
+                  schedulesMap[id] = norm;
+                }
+              }
+            });
+          }
         }
 
-        const localMultiRaw = localStorage.getItem(STORAGE_KEY);
-        if (localMultiRaw) {
-          const parsed = JSON.parse(localMultiRaw);
-          if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
-            tripsStore.trips = parsed.trips.map(t => normalizeState(t));
-            const foundActive = tripsStore.trips.find(t => t.id === parsed.activeTripId);
-            appState = foundActive || tripsStore.trips[0];
-            tripsStore.activeTripId = appState.id;
+        const rawHist = localStorage.getItem(HISTORY_INDEX_KEY);
+        if (rawHist) {
+          const parsedHist = JSON.parse(rawHist);
+          if (Array.isArray(parsedHist)) {
+            historyIndex = parsedHist.filter(h => h && h.id && schedulesMap[h.id]);
           }
-        } else {
-          // 相容遷移舊版單旅程本機資料
+        }
+
+        if (Object.keys(schedulesMap).length === 0) {
           const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
           if (legacyRaw) {
             const parsedLegacy = JSON.parse(legacyRaw);
-            if (parsedLegacy && typeof parsedLegacy === 'object') {
-              const migrated = normalizeState(parsedLegacy);
-              tripsStore.trips = [migrated];
-              tripsStore.activeTripId = migrated.id;
-              appState = migrated;
-              saveTripsToLocalStorage();
+            if (parsedLegacy && Array.isArray(parsedLegacy.trips)) {
+              parsedLegacy.trips.forEach(t => {
+                const nid = generateNanoId(12);
+                const norm = normalizeState({ ...t, id: nid });
+                if (norm.rows.length > 0) {
+                  schedulesMap[nid] = norm;
+                  recordScheduleInHistory(norm);
+                }
+              });
+              saveAllLocalCaches();
             }
           }
         }
       } catch (err) {
-        console.error('讀取本機資料失敗：', err);
+        console.error('讀取本機快取失敗：', err);
+      }
+    }
+
+    async function handleRouteChange() {
+      const route = parseHashRoute();
+
+      if (route.view === 'root') {
+        if (historyIndex.length > 0) {
+          navigateToHome();
+        } else {
+          const firstTrip = createCleanState('我的新旅程 🦆', '', true);
+          schedulesMap[firstTrip.id] = firstTrip;
+          recordScheduleInHistory(firstTrip);
+          saveAllLocalCaches();
+          navigateToSchedule(firstTrip.id, true);
+        }
+        return;
       }
 
-      bindHeaderInputs();
+      if (route.view === 'home') {
+        currentRouteView = 'home';
+        renderHomeLobbyView();
+        if (getGasUrl() && historyIndex.length > 0) {
+          refreshOwnedHistoryMetadata();
+        }
+        return;
+      }
+
+      currentRouteView = 'schedule';
+      const targetId = route.scheduleId;
+      selectedDateFilter = 'ALL';
+
+      const isExistingLocal = Boolean(schedulesMap[targetId]);
+      if (isExistingLocal) {
+        appState = schedulesMap[targetId];
+      } else {
+        appState = createCleanState('載入中旅程...', targetId, false);
+        schedulesMap[targetId] = appState;
+      }
+      lastSyncedUpdatedAt = Number(appState.updatedAt) || 0;
+      recordScheduleInHistory(appState);
+      saveAllLocalCaches();
+
+      showScheduleWorkspaceView();
       renderAll();
 
-      // 若已設定 Google Sheet 網址，啟動時自動嘗試從雲端同步所有分頁旅程
+      if (appState._isLocalDraft && (!appState.rows || appState.rows.length === 0)) {
+        updateSyncIndicator('idle', '草稿（新增行程後同步）');
+        return;
+      }
+
       const gasUrl = getGasUrl();
       if (gasUrl) {
-        pullFromGoogleSheet(true);
+        await pullScheduleByIdFromSheet(targetId, true);
+      } else if (appState.title === '載入中旅程...') {
+        appState.title = '我的新旅程 🦆';
+        renderHeader();
       }
-    });
+    }
+
+    function showHomeLobbyView() {
+      document.getElementById('homeLobbyView').classList.remove('hidden');
+      document.getElementById('scheduleWorkspaceView').classList.add('hidden');
+      document.getElementById('headerSubBar').classList.add('hidden');
+
+      // 首頁狀態隱藏單一旅程專屬的頂部按鈕與日期區間
+      const desktopMenuWrap = document.getElementById('desktopTripMenuWrap');
+      if (desktopMenuWrap) desktopMenuWrap.classList.add('md:hidden');
+      const headerDateMetaBar = document.getElementById('headerDateMetaBar');
+      if (headerDateMetaBar) headerDateMetaBar.classList.add('md:hidden');
+      const headerShareBtn = document.getElementById('headerShareBtn');
+      if (headerShareBtn) headerShareBtn.classList.add('hidden');
+      const headerMemberBtn = document.getElementById('headerMemberBtn');
+      if (headerMemberBtn) headerMemberBtn.classList.add('hidden');
+      const headerClearBtn = document.getElementById('headerClearBtn');
+      if (headerClearBtn) headerClearBtn.classList.add('hidden');
+      const mobileHamburgerWrap = document.getElementById('mobileHamburgerWrap');
+      if (mobileHamburgerWrap) mobileHamburgerWrap.classList.add('hidden');
+
+      document.getElementById('tripTitleInput').value = '旅遊鴨｜旅程管理中心';
+      document.getElementById('tripTitleInput').disabled = true;
+    }
+
+    function showScheduleWorkspaceView() {
+      document.getElementById('homeLobbyView').classList.add('hidden');
+      document.getElementById('scheduleWorkspaceView').classList.remove('hidden');
+      document.getElementById('headerSubBar').classList.remove('hidden');
+
+      // 恢復單一旅程頁專屬的頂部按鈕與日期區間
+      const desktopMenuWrap = document.getElementById('desktopTripMenuWrap');
+      if (desktopMenuWrap) desktopMenuWrap.classList.remove('md:hidden');
+      const headerDateMetaBar = document.getElementById('headerDateMetaBar');
+      if (headerDateMetaBar) headerDateMetaBar.classList.remove('md:hidden');
+      const headerShareBtn = document.getElementById('headerShareBtn');
+      if (headerShareBtn) headerShareBtn.classList.remove('hidden');
+      const headerMemberBtn = document.getElementById('headerMemberBtn');
+      if (headerMemberBtn) headerMemberBtn.classList.remove('hidden');
+      const headerClearBtn = document.getElementById('headerClearBtn');
+      if (headerClearBtn) headerClearBtn.classList.remove('hidden');
+      const mobileHamburgerWrap = document.getElementById('mobileHamburgerWrap');
+      if (mobileHamburgerWrap) mobileHamburgerWrap.classList.remove('hidden');
+
+      document.getElementById('tripTitleInput').disabled = false;
+    }
+
+    function renderHomeLobbyView() {
+      showHomeLobbyView();
+      const gridEl = document.getElementById('homeHistoryGrid');
+      const countEl = document.getElementById('homeHistoryCount');
+
+      const sorted = [...historyIndex].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      countEl.textContent = `共 ${sorted.length} 份旅程`;
+
+      if (sorted.length === 0) {
+        gridEl.innerHTML = `
+          <div class="sm:col-span-2 bg-white rounded-3xl border border-duck-200 p-10 text-center space-y-3">
+            <div class="text-4xl">🦆</div>
+            <div class="font-bold text-slate-700 text-base">尚未建立或開啟過任何旅程</div>
+            <p class="text-xs text-slate-400">點擊上方「＋ 建立新旅程」，系統會自動為你產生專屬共編網址！</p>
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = sorted.map(item => {
+        const cached = schedulesMap[item.id];
+        const title = (cached && cached.title) || item.title || '未命名旅程';
+        const rowCnt = cached ? (cached.rows || []).length : (item.rowCount || 0);
+        const isDraft = rowCnt === 0;
+        const memberCnt = cached ? (cached.members || []).length : (item.memberCount || 0);
+        const dateRange = cached && cached.startDate
+          ? (cached.endDate && cached.endDate !== cached.startDate ? `${cached.startDate} ～ ${cached.endDate}` : cached.startDate)
+          : '';
+        const updatedText = item.updatedAt ? new Date(item.updatedAt).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+
+        return `
+          <div class="bg-white rounded-2xl border ${isDraft ? 'border-slate-200 bg-slate-50/40' : 'border-duck-200 hover:border-duck-500'} p-4 shadow-2xs transition flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-base text-slate-900 truncate flex-1">${escapeHtml(title)}</h3>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${isDraft ? '<span class="text-[11px] bg-slate-200/80 text-slate-600 font-semibold px-2 py-0.5 rounded-full">草稿 · 未儲存至雲端</span>' : ''}
+                  <span class="font-mono text-[11px] bg-duck-100 text-slate-700 px-2 py-0.5 rounded-full">#${escapeHtml(item.id)}</span>
+                </div>
+              </div>
+              <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                ${dateRange ? `<span>📅 ${escapeHtml(dateRange)}</span>` : ''}
+                <span>🗺️ ${rowCnt} 筆行程</span>
+                <span>👥 ${memberCnt} 位旅伴</span>
+              </div>
+              ${updatedText ? `<div class="text-[11px] text-slate-400">最後更新：${updatedText}</div>` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button
+                  type="button"
+                  onclick="duplicateTripById('${item.id}')"
+                  class="text-xs text-slate-600 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-duck-100 font-medium transition cursor-pointer"
+                  title="複製此旅程為新專屬連結"
+                >📋 複製</button>
+                <button
+                  type="button"
+                  onclick="confirmDeleteTripById('${item.id}')"
+                  class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 font-medium transition cursor-pointer"
+                  title="徹底刪除此旅程（連同雲端資料列一併移除）"
+                >🗑️ 刪除</button>
+              </div>
+              <button
+                type="button"
+                onclick="navigateToSchedule('${item.id}')"
+                class="px-4 py-1.5 rounded-xl bg-duck-500 hover:bg-duck-600 text-slate-900 font-bold text-xs shadow-2xs transition cursor-pointer shrink-0"
+              >開啟規劃 ➔</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function duplicateTripById(sourceId) {
+      const source = schedulesMap[sourceId];
+      if (!source) {
+        showToast('找不到此旅程資料，請先開啟後再複製');
+        return;
+      }
+      const rawCopyTitle = `${source.title || '未命名旅程'} (複製)`.slice(0, 15);
+      const newId = generateNanoId(12);
+      const isDraft = !Array.isArray(source.rows) || source.rows.length === 0;
+      const cloned = normalizeState({
+        ...JSON.parse(JSON.stringify(source)),
+        id: newId,
+        title: rawCopyTitle,
+        updatedAt: Date.now()
+      });
+      cloned._isLocalDraft = isDraft;
+      schedulesMap[cloned.id] = cloned;
+      recordScheduleInHistory(cloned);
+      saveAllLocalCaches();
+      navigateToSchedule(cloned.id);
+      if (getGasUrl() && !isDraft) {
+        pushScheduleToSheet(cloned, true, false);
+      }
+      showToast(`已複製為新專屬連結 #${cloned.id} 📋`);
+    }
+
+    function confirmDeleteTripById(targetId) {
+      const cached = schedulesMap[targetId];
+      const hist = historyIndex.find(h => h.id === targetId);
+      const targetTitle = (cached && cached.title) || (hist && hist.title) || '此旅程';
+
+      openConfirmModal(
+        '刪除此旅程',
+        `確定要刪除「${targetTitle}」（#${targetId}）嗎？（連同雲端資料列一併移除）`,
+        () => executeDeleteScheduleCompletely(targetId, targetTitle),
+        {
+          cancelText: '取消刪除',
+          okText: '刪除整個旅程',
+          subNote: '刪除旅程無法恢復'
+        }
+      );
+    }
+
+    function removeScheduleFromHistory(scheduleId) {
+      historyIndex = historyIndex.filter(h => h.id !== scheduleId);
+      delete schedulesMap[scheduleId];
+      saveAllLocalCaches();
+      renderHomeLobbyView();
+      showToast('已從本機歷史清單移除');
+    }
+
+    function recordScheduleInHistory(schedule) {
+      if (!schedule || !schedule.id) return;
+      const entry = {
+        id: schedule.id,
+        title: schedule.title || '未命名旅程',
+        updatedAt: Number(schedule.updatedAt) || Date.now(),
+        rowCount: Array.isArray(schedule.rows) ? schedule.rows.length : 0,
+        memberCount: Array.isArray(schedule.members) ? schedule.members.length : 0
+      };
+      const idx = historyIndex.findIndex(h => h.id === schedule.id);
+      if (idx !== -1) {
+        historyIndex[idx] = entry;
+      } else {
+        historyIndex.unshift(entry);
+      }
+    }
 
     function normalizeState(raw) {
-      const base = createCleanState(raw && raw.title ? raw.title : '我的新旅程 🦆');
+      const base = createCleanState(raw && raw.title ? raw.title : '我的新旅程 🦆', raw && raw.id ? raw.id : '');
       const members = Array.isArray(raw.members) && raw.members.length > 0 ? raw.members.map(String) : base.members;
       const rows = Array.isArray(raw.rows) ? raw.rows.map((r, idx) => {
         const amount = Number(r.amount) || 0;
@@ -894,8 +1152,8 @@ function doPost(e) {
       const title = raw.title || base.title;
       return {
         id: raw.id || base.id,
-        sheetName: raw.sheetName || title,
         title,
+        updatedAt: Number(raw.updatedAt) || Date.now(),
         startDate: raw.startDate || base.startDate,
         endDate: raw.endDate || raw.startDate || base.endDate,
         members,
@@ -904,22 +1162,56 @@ function doPost(e) {
       };
     }
 
-    function saveTripsToLocalStorage() {
+    function saveAllLocalCaches() {
       try {
-        const idx = tripsStore.trips.findIndex(t => t.id === appState.id);
-        if (idx !== -1) {
-          tripsStore.trips[idx] = appState;
-        } else {
-          tripsStore.trips.push(appState);
-        }
-        tripsStore.activeTripId = appState.id;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(tripsStore));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(schedulesMap));
+        localStorage.setItem(HISTORY_INDEX_KEY, JSON.stringify(historyIndex));
       } catch (err) {
-        console.error('儲存本機多旅程資料失敗：', err);
+        console.error('儲存本機快取失敗：', err);
       }
     }
 
-    // ==================== 多旅程切換與分頁管理 ====================
+    function saveCurrentScheduleToLocal() {
+      if (!appState || !appState.id) return;
+      schedulesMap[appState.id] = appState;
+      recordScheduleInHistory(appState);
+      saveAllLocalCaches();
+    }
+
+    // ==================== 多旅程切換與 Capability URL 管理 ====================
+    function toggleMobileHamburgerMenu(e) {
+      if (e) e.stopPropagation();
+      const drawer = document.getElementById('mobileHamburgerDrawer');
+      if (!drawer) return;
+      const isHidden = drawer.classList.contains('hidden');
+      closeAllTransitMenus();
+      if (isHidden) {
+        renderTripSwitcherList();
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function closeMobileHamburgerMenu() {
+      const drawer = document.getElementById('mobileHamburgerDrawer');
+      if (drawer) drawer.classList.add('hidden');
+    }
+
+    function scrollToPageTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById('scrollToTopBtn');
+      if (!btn) return;
+      if (window.scrollY > 240) {
+        btn.classList.remove('opacity-0', 'pointer-events-none');
+      } else {
+        btn.classList.add('opacity-0', 'pointer-events-none');
+      }
+    }, { passive: true });
+
     function toggleTripSwitcherMenu(e) {
       e.stopPropagation();
       const dropdown = document.getElementById('tripSwitcherDropdown');
@@ -941,20 +1233,19 @@ function doPost(e) {
 
     function renderTripSwitcherList() {
       const listEl = document.getElementById('tripSwitcherList');
-      const countEl = document.getElementById('tripSwitcherCount');
-      const hintEl = document.getElementById('tripDropdownSyncHint');
-      if (countEl) countEl.textContent = tripsStore.trips.length;
-      if (hintEl) hintEl.textContent = getGasUrl() ? '☁️ 對應試算表分頁' : '💾 本機儲存中';
-      if (!listEl) return;
+      const mobileListEl = document.getElementById('mobileTripSwitcherList');
 
-      listEl.innerHTML = tripsStore.trips.map(t => {
-        const isActive = t.id === appState.id;
-        const rowCnt = Array.isArray(t.rows) ? t.rows.length : 0;
-        const dateLabel = t.startDate ? (t.endDate && t.endDate !== t.startDate ? `${t.startDate.slice(5)}~${t.endDate.slice(5)}` : t.startDate.slice(5)) : '';
+      const sorted = [...historyIndex].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const html = sorted.map(item => {
+        const cached = schedulesMap[item.id];
+        const title = (cached && cached.title) || item.title || '未命名旅程';
+        const isActive = currentRouteView === 'schedule' && item.id === appState.id;
+        const rowCnt = cached ? (cached.rows || []).length : (item.rowCount || 0);
+        const memberCnt = cached ? (cached.members || []).length : (item.memberCount || 0);
         return `
           <button
             type="button"
-            onclick="switchActiveTrip('${t.id}')"
+            onclick="switchActiveTrip('${item.id}')"
             class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition cursor-pointer ${
               isActive ? 'bg-duck-100/90 font-bold text-slate-900' : 'hover:bg-slate-50 text-slate-700'
             }"
@@ -962,32 +1253,30 @@ function doPost(e) {
             <div class="min-w-0 flex-1">
               <div class="text-xs sm:text-sm truncate flex items-center gap-1.5">
                 ${isActive ? '<span class="text-duck-700">●</span>' : '<span class="text-slate-300">○</span>'}
-                <span class="truncate">${escapeHtml(t.title || '未命名旅程')}</span>
+                <span class="truncate">${escapeHtml(title)}</span>
               </div>
-              <div class="text-[11px] text-slate-400 pl-4 mt-0.5">
-                ${dateLabel ? `📅 ${dateLabel} · ` : ''}${rowCnt} 筆行程 · ${(t.members || []).length} 人
+              <div class="text-[11px] text-slate-400 pl-4 mt-0.5 flex items-center gap-1.5">
+                <span class="font-mono">#${escapeHtml(item.id)}</span>
+                <span>· ${rowCnt} 筆行程 · ${memberCnt} 人</span>
               </div>
             </div>
             ${isActive ? '<span class="text-[11px] bg-duck-500 text-slate-900 font-bold px-2 py-0.5 rounded-full shrink-0">目前</span>' : ''}
           </button>
         `;
       }).join('');
+
+      if (listEl) listEl.innerHTML = html;
+      if (mobileListEl) mobileListEl.innerHTML = html;
     }
 
-    function switchActiveTrip(tripId) {
-      const target = tripsStore.trips.find(t => t.id === tripId);
-      if (!target) return;
-      saveTripsToLocalStorage();
-      appState = target;
-      tripsStore.activeTripId = target.id;
-      selectedDateFilter = 'ALL';
-      saveTripsToLocalStorage();
+    function switchActiveTrip(scheduleId) {
+      saveCurrentScheduleToLocal();
       closeTripSwitcherMenu();
-      renderAll();
-      showToast(`已切換至「${appState.title}」🦆`);
+      closeMobileHamburgerMenu();
+      navigateToSchedule(scheduleId);
     }
 
-    function validateTripTitle(rawTitle, ignoreTripId = '') {
+    function validateTripTitle(rawTitle) {
       const trimmed = String(rawTitle || '').trim();
       if (!trimmed) {
         return { ok: false, reason: '旅程名稱不能為空白！' };
@@ -999,95 +1288,84 @@ function doPost(e) {
       if (forbiddenMatch) {
         return {
           ok: false,
-          reason: `旅程名稱不可包含 Google 試算表禁止的符號「${forbiddenMatch[0]}」（禁用：[ ] * / \\ ? :）`
+          reason: `旅程名稱不可包含禁止的符號「${forbiddenMatch[0]}」（禁用：[ ] * / \\ ? :）`
         };
-      }
-      const isDuplicate = tripsStore.trips.some(
-        t => t.id !== ignoreTripId && (t.title || '').trim().toLowerCase() === trimmed.toLowerCase()
-      );
-      if (isDuplicate) {
-        return { ok: false, reason: `已有同名旅程「${trimmed}」，請使用不同名稱以避免分頁衝突！` };
       }
       return { ok: true, value: trimmed };
     }
 
     function createNewTrip() {
-      saveTripsToLocalStorage();
-      let nextNum = tripsStore.trips.length + 1;
-      let candidateTitle = `旅程 ${nextNum} 🦆`;
-      while (!validateTripTitle(candidateTitle).ok) {
-        nextNum += 1;
-        candidateTitle = `旅程 ${nextNum} 🦆`;
-      }
-      const newTrip = createCleanState(candidateTitle);
-      tripsStore.trips.push(newTrip);
-      appState = newTrip;
-      tripsStore.activeTripId = newTrip.id;
-      selectedDateFilter = 'ALL';
+      saveCurrentScheduleToLocal();
+      const nextNum = historyIndex.length + 1;
+      const newTrip = createCleanState(`旅程 ${nextNum} 🦆`, '', true);
+      schedulesMap[newTrip.id] = newTrip;
+      recordScheduleInHistory(newTrip);
+      saveAllLocalCaches();
       closeTripSwitcherMenu();
-      renderAll();
-      persistData(newTrip.sheetName);
-      showToast(`已建立新旅程「${newTrip.title}」並同步分頁 ✨`);
+      navigateToSchedule(newTrip.id);
+      updateSyncIndicator('idle', '草稿（新增行程後同步）');
+      showToast(`已建立新旅程草稿 #${newTrip.id}，新增第 1 筆行程後將自動儲存至雲端 ✨`);
     }
 
     function duplicateCurrentTrip() {
-      saveTripsToLocalStorage();
-      let baseTitle = `${appState.title} (複製)`;
-      let copyTitle = baseTitle;
-      let counter = 2;
-      while (!validateTripTitle(copyTitle).ok) {
-        copyTitle = `${appState.title} (複製 ${counter})`;
-        counter += 1;
-      }
-      const cloned = normalizeState({
-        ...JSON.parse(JSON.stringify(appState)),
-        id: generateTripId(),
-        title: copyTitle,
-        sheetName: copyTitle
-      });
-      tripsStore.trips.push(cloned);
-      appState = cloned;
-      tripsStore.activeTripId = cloned.id;
-      selectedDateFilter = 'ALL';
+      saveCurrentScheduleToLocal();
+      duplicateTripById(appState.id);
       closeTripSwitcherMenu();
-      renderAll();
-      persistData(cloned.sheetName);
-      showToast(`已複製為「${copyTitle}」📋`);
+    }
+
+    function executeDeleteScheduleCompletely(targetId, targetTitle) {
+      delete schedulesMap[targetId];
+      historyIndex = historyIndex.filter(h => h.id !== targetId);
+      saveAllLocalCaches();
+
+      const url = getGasUrl();
+      if (url) {
+        fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'deleteSchedule', id: targetId })
+        }).catch(() => {});
+      }
+      showToast(`已刪除「${targetTitle}」`);
+      if (currentRouteView === 'home') {
+        renderHomeLobbyView();
+      } else {
+        navigateToHome();
+      }
     }
 
     function confirmDeleteCurrentTrip() {
       closeTripSwitcherMenu();
-      const targetTitle = appState.title || '目前旅程';
-      const targetSheetName = appState.sheetName || targetTitle;
-      const targetId = appState.id;
+      confirmDeleteTripById(appState.id);
+    }
 
-      openConfirmModal(
-        '刪除此旅程',
-        `確定要刪除「${targetTitle}」嗎？（若已連結 Google Sheet，也會一併刪除對應的試算表分頁）`,
-        () => {
-          tripsStore.trips = tripsStore.trips.filter(t => t.id !== targetId);
-          if (tripsStore.trips.length === 0) {
-            const fresh = createCleanState();
-            tripsStore.trips = [fresh];
-          }
-          appState = tripsStore.trips[0];
-          tripsStore.activeTripId = appState.id;
-          selectedDateFilter = 'ALL';
-          saveTripsToLocalStorage();
-          renderAll();
+    // ==================== 分享專屬連結彈窗 ====================
+    function buildShareableScheduleUrl() {
+      const baseUrl = window.location.href.split('#')[0];
+      return `${baseUrl}#/schedules/${appState.id}`;
+    }
 
-          const url = getGasUrl();
-          if (url) {
-            fetch(url, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'deleteTrip', sheetName: targetSheetName, title: targetTitle })
-            }).catch(err => console.error('刪除雲端分頁失敗：', err));
-          }
-          showToast(`已刪除「${targetTitle}」`);
-        }
-      );
+    function openShareModal() {
+      if (!appState.rows || appState.rows.length === 0) {
+        showToast('⚠️ 目前尚未新增任何行程，請至少新增 1 筆行程後再分享連結，旅伴才看得到資料喔！');
+        return;
+      }
+      document.getElementById('shareUrlInput').value = buildShareableScheduleUrl();
+      const modal = document.getElementById('shareModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('shareModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyShareUrl() {
+      const urlVal = document.getElementById('shareUrlInput').value;
+      copyToClipboard(urlVal, '已複製專屬共編連結，可直接傳給旅伴 🔗');
     }
 
     function bindHeaderInputs() {
@@ -1096,17 +1374,17 @@ function doPost(e) {
       const endInput = document.getElementById('endDateInput');
 
       titleInput.addEventListener('change', () => {
-        const check = validateTripTitle(titleInput.value, appState.id);
+        if (currentRouteView !== 'schedule') return;
+        const check = validateTripTitle(titleInput.value);
         if (!check.ok) {
           showToast(`⚠️ ${check.reason}`);
           titleInput.value = appState.title || '';
           return;
         }
-        const prevSheetName = appState.sheetName || appState.title;
         if (check.value === appState.title) return;
         appState.title = check.value;
         renderHeader();
-        persistData(prevSheetName);
+        persistData();
         showToast(`已更新旅程名稱為「${check.value}」✅`);
       });
 
@@ -1131,13 +1409,9 @@ function doPost(e) {
       });
     }
 
-    let pendingPrevSheetName = '';
-
-    function persistData(prevSheetName = '') {
-      if (prevSheetName) {
-        pendingPrevSheetName = prevSheetName;
-      }
-      saveTripsToLocalStorage();
+    function persistData() {
+      appState.updatedAt = Date.now();
+      saveCurrentScheduleToLocal();
 
       const gasUrl = getGasUrl();
       if (gasUrl) {
@@ -1146,172 +1420,273 @@ function doPost(e) {
     }
 
     function getGasUrl() {
-      return (localStorage.getItem(GAS_URL_KEY) || '').trim();
+      return (DEVELOPER_GAS_URL || '').trim();
     }
 
-    function buildNormalizedShares(total, splitMode, participants, allMembers, existingShares) {
+    function updateSyncIndicator(state, labelText) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const mDot = document.getElementById('mobileSyncDot');
+      const mMenuDot = document.getElementById('mobileMenuSyncDot');
+      const mMenuLabel = document.getElementById('mobileMenuSyncLabel');
+
+      let dotClass = 'bg-slate-300';
+      if (state === 'ok') dotClass = 'bg-emerald-500';
+      else if (state === 'syncing') dotClass = 'bg-amber-400 animate-pulse';
+      else if (state === 'error') dotClass = 'bg-rose-500';
+
+      if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+      if (label && labelText) label.textContent = labelText;
+      if (mDot) mDot.className = `absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${dotClass} ring-2 ring-white`;
+      if (mMenuDot) mMenuDot.className = `w-2 h-2 rounded-full ${dotClass}`;
+      if (mMenuLabel && labelText) mMenuLabel.textContent = labelText;
+    }
+
+    function buildNormalizedShares(totalAmount, splitMode, participants, allMembers, existingShares) {
       const shares = {};
+      const total = Math.max(0, Math.round(Number(totalAmount) || 0));
+      const validParticipants = Array.isArray(participants)
+        ? participants.filter(p => allMembers.includes(p))
+        : [];
+
       allMembers.forEach(m => {
         shares[m] = 0;
       });
-      const active = Array.isArray(participants) ? participants.filter(p => allMembers.includes(p)) : [];
-      if (active.length === 0) return shares;
+
+      if (validParticipants.length === 0 || total <= 0) {
+        return shares;
+      }
 
       if (splitMode === 'custom' && existingShares && typeof existingShares === 'object') {
-        active.forEach(p => {
+        validParticipants.forEach(p => {
           shares[p] = Math.max(0, Math.round(Number(existingShares[p]) || 0));
         });
-      } else {
-        const cleanTotal = Math.max(0, Math.round(Number(total) || 0));
-        const base = Math.floor(cleanTotal / active.length);
-        let remainder = cleanTotal - base * active.length;
-        active.forEach(p => {
-          shares[p] = base + (remainder > 0 ? 1 : 0);
-          if (remainder > 0) remainder -= 1;
-        });
+        return shares;
       }
+
+      const count = validParticipants.length;
+      const baseShare = Math.floor(total / count);
+      let remainder = total % count;
+      validParticipants.forEach(p => {
+        shares[p] = baseShare + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder -= 1;
+      });
+
       return shares;
     }
 
-    function updateSyncIndicator(status, labelText) {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncLabel');
-      dot.className = 'w-2.5 h-2.5 rounded-full';
+    async function refreshOwnedHistoryMetadata() {
+      const url = getGasUrl();
+      const ids = historyIndex.map(h => h.id).filter(Boolean);
+      if (!url || ids.length === 0) return;
 
-      if (status === 'syncing') {
-        dot.classList.add('bg-amber-400', 'animate-pulse');
-      } else if (status === 'ok') {
-        dot.classList.add('bg-emerald-500');
-      } else if (status === 'error') {
-        dot.classList.add('bg-rose-500');
-      } else {
-        dot.classList.add('bg-slate-300');
-      }
-
-      if (label && labelText) {
-        label.textContent = labelText;
-      }
+      try {
+        const queryUrl = `${url}${url.includes('?') ? '&' : '?'}action=batchMeta&ids=${encodeURIComponent(ids.join(','))}`;
+        const res = await fetch(queryUrl, { method: 'GET' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.items)) {
+          let changed = false;
+          data.items.forEach(meta => {
+            const idx = historyIndex.findIndex(h => h.id === meta.id);
+            if (idx !== -1 && meta.title) {
+              if (historyIndex[idx].title !== meta.title || Number(meta.updatedAt) > (historyIndex[idx].updatedAt || 0)) {
+                historyIndex[idx].title = meta.title;
+                historyIndex[idx].updatedAt = Number(meta.updatedAt) || historyIndex[idx].updatedAt;
+                if (schedulesMap[meta.id]) {
+                  schedulesMap[meta.id].title = meta.title;
+                }
+                changed = true;
+              }
+            }
+          });
+          if (changed) {
+            saveAllLocalCaches();
+            if (currentRouteView === 'home') renderHomeLobbyView();
+          }
+        }
+      } catch (_) {}
     }
 
     function scheduleGasPush() {
       clearTimeout(gasSyncTimer);
-      updateSyncIndicator('syncing', '同步中...');
+      updateSyncIndicator('syncing', '檢查版本...');
       gasSyncTimer = setTimeout(() => {
-        pushToGoogleSheet(false);
+        pushScheduleToSheet(appState, false, false);
       }, 700);
     }
 
-    async function pushToGoogleSheet(showFeedback = false) {
-      const url = getGasUrl();
-      if (!url) return;
+    function showConflictModal(remoteUpdatedAt, onForceOverwrite, onLoadRemote) {
+      const modal = document.getElementById('conflictModal');
+      const descEl = document.getElementById('conflictDescText');
+      const timeStr = remoteUpdatedAt
+        ? new Date(remoteUpdatedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : '剛剛';
+      descEl.textContent = `雲端版本於 ${timeStr} 被旅伴更新過，比你目前開啟的進度還新。請選擇要載入雲端版本，或是強制覆蓋：`;
 
-      const prevName = pendingPrevSheetName || appState.sheetName || appState.title;
-      pendingPrevSheetName = '';
+      const forceBtn = document.getElementById('conflictForceBtn');
+      const loadBtn = document.getElementById('conflictLoadBtn');
 
-      updateSyncIndicator('syncing', '同步中...');
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'saveTrip',
-            prevSheetName: prevName,
-            trip: appState
-          })
-        });
-        appState.sheetName = appState.title;
-        saveTripsToLocalStorage();
-        updateSyncIndicator('ok', '已同步分頁');
-        if (showFeedback) showToast(`已將「${appState.title}」同步至 Google Sheet 分頁 ☁️`);
-      } catch (err) {
-        console.error('寫入 Google Sheet 失敗：', err);
-        updateSyncIndicator('error', '同步失敗');
-        if (showFeedback) showToast('雲端同步失敗，請檢查 Apps Script 網址');
-      }
+      forceBtn.onclick = () => {
+        closeConflictModal();
+        onForceOverwrite();
+      };
+      loadBtn.onclick = () => {
+        closeConflictModal();
+        onLoadRemote();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    async function manualPushAllTripsToSheet() {
+    function closeConflictModal() {
+      const modal = document.getElementById('conflictModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function pushScheduleToSheet(scheduleObj, forceOverwrite = false, showFeedback = false) {
       const url = getGasUrl();
-      if (!url) {
-        showToast('請先儲存 Google Apps Script 網址');
-        return;
-      }
-      updateSyncIndicator('syncing', '同步全部...');
-      try {
-        for (const trip of tripsStore.trips) {
-          const prevName = trip.sheetName || trip.title;
+      if (!url || !scheduleObj || !scheduleObj.id) return;
+
+      if (!Array.isArray(scheduleObj.rows) || scheduleObj.rows.length === 0) {
+        try {
           await fetch(url, {
             method: 'POST',
             mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'saveTrip',
-              prevSheetName: prevName,
-              trip
+              action: 'deleteSchedule',
+              id: scheduleObj.id
             })
           });
-          trip.sheetName = trip.title;
+          lastSyncedUpdatedAt = 0;
+          updateSyncIndicator('idle', '草稿（無行程不存雲端）');
+        } catch (_) {
+          updateSyncIndicator('idle', '草稿（無行程不存雲端）');
         }
-        saveTripsToLocalStorage();
-        updateSyncIndicator('ok', '已同步分頁');
-        showToast(`已將全部 ${tripsStore.trips.length} 趟旅程同步至試算表分頁 ☁️`);
-      } catch (err) {
-        console.error('批次同步失敗：', err);
-        updateSyncIndicator('error', '同步失敗');
-        showToast('同步失敗，請檢查網路與 Apps Script 網址');
+        return;
+      }
+
+      scheduleObj._isLocalDraft = false;
+
+      updateSyncIndicator('syncing', '同步中...');
+      try {
+        if (!forceOverwrite && lastSyncedUpdatedAt > 0) {
+          const checkUrl = `${url}${url.includes('?') ? '&' : '?'}id=${encodeURIComponent(scheduleObj.id)}`;
+          let remoteData = null;
+          try {
+            const checkRes = await fetch(checkUrl, { method: 'GET' });
+            if (checkRes.ok) remoteData = await checkRes.json();
+          } catch (_) {}
+          if (
+            remoteData &&
+            remoteData.ok &&
+            !remoteData.notFound &&
+            Number(remoteData.updatedAt) > lastSyncedUpdatedAt
+          ) {
+            updateSyncIndicator('error', '發現雲端新版');
+            showConflictModal(
+              Number(remoteData.updatedAt),
+              () => {
+                pushScheduleToSheet(scheduleObj, true, true);
+              },
+              () => {
+                if (remoteData.schedule) {
+                  const loaded = normalizeState({ ...remoteData.schedule, id: scheduleObj.id });
+                  appState = loaded;
+                  lastSyncedUpdatedAt = Number(loaded.updatedAt) || Number(remoteData.updatedAt) || Date.now();
+                  saveCurrentScheduleToLocal();
+                  renderAll();
+                  updateSyncIndicator('ok', '已載入雲端版');
+                  showToast('已載入雲端最新版本 ☁️');
+                } else {
+                  pullScheduleByIdFromSheet(scheduleObj.id, false);
+                }
+              }
+            );
+            return;
+          }
+        }
+
+        const newUpdatedAt = Date.now();
+        scheduleObj.updatedAt = newUpdatedAt;
+        saveCurrentScheduleToLocal();
+
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveSchedule',
+            id: scheduleObj.id,
+            schedule: scheduleObj
+          })
+        });
+
+        lastSyncedUpdatedAt = newUpdatedAt;
+        updateSyncIndicator('ok', '已同步雲端');
+        if (showFeedback) showToast('已儲存至 Google Sheet ☁️');
+      } catch (_) {
+        updateSyncIndicator('idle', '本機已儲存');
+        if (showFeedback) showToast('目前環境限制外部連線，已為你安全儲存在本機');
       }
     }
 
-    async function pullFromGoogleSheet(silent = false) {
+    async function pullScheduleByIdFromSheet(scheduleId, silent = false) {
       const url = getGasUrl();
-      if (!url) return;
+      if (!url || !scheduleId) return;
 
-      updateSyncIndicator('syncing', '載入分頁...');
+      updateSyncIndicator('syncing', '讀取雲端...');
       try {
-        const res = await fetch(url, { method: 'GET' });
+        const queryUrl = `${url}${url.includes('?') ? '&' : '?'}id=${encodeURIComponent(scheduleId)}`;
+        const res = await fetch(queryUrl, { method: 'GET' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
 
-        // 支援新版多工作表分頁格式
-        if (data && data.multiTrip && Array.isArray(data.trips)) {
-          if (data.trips.length > 0) {
-            const loadedTrips = data.trips.map(t => normalizeState(t));
-            tripsStore.trips = loadedTrips;
-            const keepCurrent = loadedTrips.find(t => t.id === tripsStore.activeTripId || t.sheetName === appState.sheetName);
-            appState = keepCurrent || loadedTrips[0];
-            tripsStore.activeTripId = appState.id;
-            saveTripsToLocalStorage();
-            renderAll();
-            updateSyncIndicator('ok', '已同步分頁');
-            if (!silent) showToast(`已從 Google Sheet 載入 ${loadedTrips.length} 趟旅程分頁 ☁️`);
-          } else {
-            updateSyncIndicator('ok', '雲端空白就緒');
-            if (!silent) showToast('雲端試算表目前尚無旅程分頁，可按「全部同步」上傳');
-          }
-        } else if (data && !data.empty && Array.isArray(data.members)) {
-          // 向下相容舊版單一分頁格式
-          const single = normalizeState(data);
-          tripsStore.trips = [single];
-          appState = single;
-          tripsStore.activeTripId = single.id;
-          saveTripsToLocalStorage();
+        if (data && data.ok && !data.notFound && data.schedule) {
+          const loaded = normalizeState({ ...data.schedule, id: scheduleId });
+          appState = loaded;
+          lastSyncedUpdatedAt = Number(loaded.updatedAt) || Number(data.updatedAt) || Date.now();
+          saveCurrentScheduleToLocal();
           renderAll();
           updateSyncIndicator('ok', '已同步雲端');
-          if (!silent) showToast('已從 Google Sheet 載入資料 ☁️');
+          if (!silent) showToast('已從雲端載入最新旅程進度 ☁️');
+        } else if (data && data.ok && data.notFound) {
+          if (appState.title === '載入中旅程...') {
+            appState.title = '我的新旅程 🦆';
+            renderHeader();
+          }
+          if (Array.isArray(appState.rows) && appState.rows.length > 0) {
+            await pushScheduleToSheet(appState, true, false);
+            if (!silent) showToast('已將此旅程建立至雲端資料庫 ☁️');
+          } else {
+            updateSyncIndicator('idle', '草稿（新增行程後同步）');
+          }
         } else {
-          updateSyncIndicator('ok', '雲端空白就緒');
-          if (!silent) showToast('雲端試算表目前尚無資料');
+          if (appState.title === '載入中旅程...') {
+            appState.title = '我的新旅程 🦆';
+            renderHeader();
+          }
+          updateSyncIndicator('ok', '雲端就緒');
         }
-      } catch (err) {
-        console.error('讀取 Google Sheet 失敗：', err);
-        updateSyncIndicator('error', '讀取失敗');
-        if (!silent) showToast('無法讀取 Google Sheet，請確認已重新部署最新 Apps Script 並設為「所有人」');
+      } catch (_) {
+        if (appState.title === '載入中旅程...') {
+          appState.title = '我的新旅程 🦆';
+          renderHeader();
+        }
+        updateSyncIndicator('idle', '本機暫存模式');
+        if (!silent) showToast('目前環境無法直接連線外部試算表，已切換為本機暫存模式');
       }
     }
 
     // ==================== 整體渲染 ====================
     function renderAll() {
+      if (currentRouteView === 'home') {
+        renderHomeLobbyView();
+        return;
+      }
       renderHeader();
       renderTripSwitcherList();
       renderDateFilterBar();
@@ -1324,19 +1699,25 @@ function doPost(e) {
       document.getElementById('startDateInput').value = appState.startDate || '';
       document.getElementById('endDateInput').value = appState.endDate || '';
       document.getElementById('memberCountBadge').textContent = appState.members.length;
+      const idBadge = document.getElementById('headerScheduleIdBadge');
+      if (idBadge) {
+        idBadge.textContent = `#${appState.id}`;
+      }
+      const mobileMenuMemberCount = document.getElementById('mobileMenuMemberCount');
+      if (mobileMenuMemberCount) {
+        mobileMenuMemberCount.textContent = `${appState.members.length} 人`;
+      }
 
-      // 計算天數標籤
       const daysBadge = document.getElementById('tripDaysBadge');
+      let daysText = '未設定天數';
       if (appState.startDate && appState.endDate) {
         const s = new Date(appState.startDate + 'T00:00:00');
         const e = new Date(appState.endDate + 'T00:00:00');
         const diffDays = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
-        daysBadge.textContent = diffDays > 0 ? `${diffDays} 天行程` : '1 天行程';
-      } else {
-        daysBadge.textContent = '未設定天數';
+        daysText = diffDays > 0 ? `${diffDays} 天行程` : '1 天行程';
       }
+      daysBadge.textContent = daysText;
 
-      // 渲染上方參與旅伴 chips
       const chipsContainer = document.getElementById('headerMemberChips');
       if (appState.members.length === 0) {
         chipsContainer.innerHTML = '<span class="text-slate-400">尚未新增旅伴</span>';
@@ -1459,7 +1840,7 @@ function doPost(e) {
     }
 
     function getTransportModeInfo(modeKey) {
-      return TRANSPORT_MODES.find(m => m.key === modeKey) || TRANSPORT_MODES[2]; // 預設汽車
+      return TRANSPORT_MODES.find(m => m.key === modeKey) || TRANSPORT_MODES[2];
     }
 
     function buildMapUrl(row) {
@@ -1519,13 +1900,10 @@ function doPost(e) {
     function renderRowsAndTransits() {
       const tbody = document.getElementById('desktopTableBody');
       const mobileList = document.getElementById('mobileCardList');
-      const countBadge = document.getElementById('rowCountBadge');
 
       const visibleRows = selectedDateFilter === 'ALL'
         ? appState.rows
         : appState.rows.filter(r => r.date === selectedDateFilter);
-
-      countBadge.textContent = `${visibleRows.length} 筆行程`;
 
       if (appState.rows.length === 0) {
         tbody.innerHTML = `
@@ -1533,7 +1911,7 @@ function doPost(e) {
             <td colspan="8" class="py-14 px-6 text-center text-slate-400">
               <div class="text-4xl mb-2">🦆</div>
               <div class="font-bold text-slate-600 text-base">目前還沒有任何行程地點</div>
-              <div class="text-xs mt-1">點擊右上角或下方的「＋ 新增行程地點」開始規劃你的旅程吧！</div>
+              <div class="text-xs mt-1">點擊右上角或下方的「＋ 新增行程」開始規劃你的旅程吧！</div>
             </td>
           </tr>
         `;
@@ -1541,7 +1919,7 @@ function doPost(e) {
           <div class="bg-white rounded-2xl border border-duck-200 p-8 text-center text-slate-400">
             <div class="text-4xl mb-2">🦆</div>
             <div class="font-bold text-slate-600 text-base">目前還沒有任何行程地點</div>
-            <div class="text-xs mt-1">點擊「＋ 新增行程地點」開始規劃你的旅程吧！</div>
+            <div class="text-xs mt-1">點擊「＋ 新增行程」開始規劃你的旅程吧！</div>
           </div>
         `;
         return;
@@ -1572,7 +1950,6 @@ function doPost(e) {
         const shortDate = row.date ? row.date.slice(5) : '';
         const wk = getWeekdayName(row.date);
 
-        // 桌面版行程列
         desktopHtml += `
           <tr
             draggable="true"
@@ -1582,16 +1959,15 @@ function doPost(e) {
             ondragend="handleRowDragEnd()"
             class="hover:bg-duck-50/70 transition group bg-white"
           >
-            <!-- 日期（含拖曳把手 + 原地點擊編輯） -->
-            <td class="py-3 px-3 align-top">
-              <div class="flex items-start gap-1.5">
+            <td class="py-3 px-2 align-top">
+              <div class="flex items-start gap-1">
                 <span
                   class="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-600 select-none pt-0.5 text-sm"
                   title="拖曳上下調整行程順序"
                 >⋮⋮</span>
                 <div
                   onclick="startInlineEdit(this, '${row.id}', 'date')"
-                  class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-0.5 -mx-1 transition"
+                  class="cursor-pointer hover:bg-duck-100 rounded-lg px-1 py-0.5 transition"
                   title="點擊直接修改日期"
                 >
                   <div class="font-semibold text-slate-800 text-xs">${escapeHtml(shortDate)}</div>
@@ -1600,21 +1976,19 @@ function doPost(e) {
               </div>
             </td>
 
-            <!-- 預估時間（原地點擊編輯） -->
-            <td class="py-3 px-2.5 align-top">
+            <td class="py-3 px-2 align-top">
               <div
                 onclick="startInlineEdit(this, '${row.id}', 'time')"
-                class="cursor-pointer hover:bg-duck-100 rounded-lg px-2 py-1 min-h-[28px] text-xs font-medium text-slate-700 transition"
+                class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-1 min-h-[28px] text-xs font-medium text-slate-700 transition break-words"
                 title="點擊直接修改預估時間"
               >${row.time ? escapeHtml(row.time) : '<span class="text-slate-300">填寫時間</span>'}</div>
             </td>
 
-            <!-- 行程地點（原地點擊編輯 + 地圖連結） -->
-            <td class="py-3 px-3 align-top">
-              <div class="flex items-start justify-between gap-1.5">
+            <td class="py-3 px-2 align-top">
+              <div class="flex items-start justify-between gap-1">
                 <div
                   onclick="startInlineEdit(this, '${row.id}', 'spot')"
-                  class="cursor-pointer hover:bg-duck-100 rounded-lg px-2 py-1 -ml-2 font-bold text-slate-900 flex-1 transition"
+                  class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-1 -ml-1.5 font-bold text-slate-900 flex-1 min-w-0 break-words transition"
                   title="點擊直接修改地點名稱"
                 >${escapeHtml(row.spot || '未命名地點')}</div>
                 <a
@@ -1627,86 +2001,118 @@ function doPost(e) {
               </div>
             </td>
 
-            <!-- 內容／安排（原地點擊編輯） -->
-            <td class="py-3 px-3 align-top">
+            <td class="py-3 px-2.5 align-top">
               <div
                 onclick="startInlineEdit(this, '${row.id}', 'content')"
-                class="cursor-pointer hover:bg-duck-100 rounded-lg px-2 py-1 min-h-[32px] text-xs text-slate-700 whitespace-pre-line transition"
+                class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-1 -ml-1.5 text-xs text-slate-700 whitespace-pre-line break-words min-h-[28px] transition"
                 title="點擊直接修改內容／安排"
-              >${row.content ? escapeHtml(row.content) : '<span class="text-slate-300">點擊填寫內容／安排...</span>'}</div>
+              >${row.content ? escapeHtml(row.content) : '<span class="text-slate-300">點擊填寫內容...</span>'}</div>
             </td>
 
-            <!-- 預算／估價 (NT$)（原地點擊編輯） -->
-            <td class="py-3 px-3 align-top text-right">
+            <td class="py-3 px-2 align-top text-right">
               <div
                 onclick="startInlineEdit(this, '${row.id}', 'amount')"
-                class="cursor-pointer hover:bg-duck-100 rounded-lg px-2 py-1 font-bold text-slate-900 tabular-nums transition inline-block"
+                class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-1 font-bold text-slate-900 tabular-nums inline-block transition"
                 title="點擊直接修改金額"
               >${amtFormatted}</div>
             </td>
 
-            <!-- 參與者與分帳（點擊開啟分帳設定） -->
             <td
               onclick="openRowModal('${row.id}')"
-              class="py-3 px-3 align-top cursor-pointer hover:bg-duck-100/70 transition"
-              title="點擊調整墊付人與分攤明細"
+              class="py-3 px-2 align-top cursor-pointer hover:bg-duck-100/70 transition break-words"
+              title="點擊編輯墊付人與分帳明細"
             >
               ${formatSplitBadge(row)}
             </td>
 
-            <!-- 備註／待確認（純文字呈現，原地點擊編輯） -->
-            <td class="py-3 px-3 align-top">
+            <td class="py-3 px-2 align-top">
               <div
                 onclick="startInlineEdit(this, '${row.id}', 'note')"
-                class="cursor-pointer hover:bg-duck-100 rounded-lg px-2 py-1 min-h-[32px] text-xs text-slate-600 whitespace-pre-line transition"
+                class="cursor-pointer hover:bg-duck-100 rounded-lg px-1.5 py-1 -ml-1.5 text-xs text-slate-600 whitespace-pre-line break-words min-h-[28px] transition"
                 title="點擊直接修改備註"
               >${row.note ? escapeHtml(row.note) : '<span class="text-slate-300">備註...</span>'}</div>
             </td>
 
-            <!-- 操作 -->
-            <td class="py-3 px-2.5 align-top text-center">
-              <div class="inline-flex items-center gap-1">
+            <td class="py-3 px-1.5 align-top text-center">
+              <div class="flex items-center justify-center gap-0.5">
                 <button
                   onclick="openRowModal('${row.id}')"
-                  class="p-1.5 rounded-lg hover:bg-duck-200 text-slate-600 hover:text-slate-900 text-xs transition cursor-pointer"
-                  title="完整編輯（含地圖連結與分帳）"
+                  class="p-1 rounded-lg hover:bg-duck-200 text-slate-600 hover:text-slate-900 text-xs transition cursor-pointer"
+                  title="編輯行程與分帳"
                 >✏️</button>
                 <button
                   onclick="deleteRow('${row.id}')"
-                  class="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-xs transition cursor-pointer"
-                  title="刪除此行程"
+                  class="p-1 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-xs transition cursor-pointer"
+                  title="刪除行程"
                 >🗑️</button>
               </div>
             </td>
           </tr>
         `;
 
-        // 手機版行程卡片
         mobileHtml += `
-          <div class="bg-white rounded-2xl border border-duck-200 p-4 shadow-2xs space-y-2.5">
+          <div
+            data-mobile-card-id="${row.id}"
+            class="bg-white rounded-2xl border border-duck-200 p-4 shadow-2xs space-y-2.5 transition-all duration-150"
+          >
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2 min-w-0">
-                <span
-                  data-drag-row-id="${row.id}"
-                  ontouchstart="handleTouchDragStart(event, '${row.id}')"
-                  ontouchmove="handleTouchDragMove(event)"
-                  ontouchend="handleTouchDragEnd()"
-                  class="touch-none select-none cursor-grab text-slate-400 text-base pt-0.5"
-                  title="上下滑動調整順序"
-                >⋮⋮</span>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 text-xs text-slate-500">
-                    <span class="font-semibold text-slate-700">${escapeHtml(shortDate)} (${escapeHtml(wk)})</span>
-                    ${row.time ? `<span>· 🕒 ${escapeHtml(row.time)}</span>` : ''}
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <div class="flex flex-col items-center gap-0.5 -ml-1.5 -mt-0.5 shrink-0 select-none">
+                  <button
+                    type="button"
+                    onclick="moveRowByOffset('${row.id}', -1)"
+                    ${idx === 0 ? 'disabled' : ''}
+                    class="w-7 h-6 rounded-md inline-flex items-center justify-center text-[11px] font-bold transition ${
+                      idx === 0
+                        ? 'text-slate-200 cursor-not-allowed'
+                        : 'text-slate-500 hover:text-slate-900 bg-duck-50 hover:bg-duck-200 active:bg-duck-300 border border-duck-200 cursor-pointer'
+                    }"
+                    title="向上移動一格"
+                    aria-label="向上移動"
+                  >▲</button>
+                  <button
+                    type="button"
+                    onclick="moveRowByOffset('${row.id}', 1)"
+                    ${idx === visibleRows.length - 1 ? 'disabled' : ''}
+                    class="w-7 h-6 rounded-md inline-flex items-center justify-center text-[11px] font-bold transition ${
+                      idx === visibleRows.length - 1
+                        ? 'text-slate-200 cursor-not-allowed'
+                        : 'text-slate-500 hover:text-slate-900 bg-duck-50 hover:bg-duck-200 active:bg-duck-300 border border-duck-200 cursor-pointer'
+                    }"
+                    title="向下移動一格"
+                    aria-label="向下移動"
+                  >▼</button>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center flex-wrap gap-1.5 text-xs text-slate-500">
+                    <span
+                      onclick="startInlineEdit(this, '${row.id}', 'date')"
+                      class="font-semibold text-slate-700 cursor-pointer hover:bg-duck-100 rounded px-1 -ml-1 transition"
+                      title="點擊直接修改日期"
+                    >${escapeHtml(shortDate)} (${escapeHtml(wk)})</span>
+                    <span>· 🕒</span>
+                    <span
+                      onclick="startInlineEdit(this, '${row.id}', 'time')"
+                      class="cursor-pointer hover:bg-duck-100 rounded px-1 transition ${row.time ? 'text-slate-700 font-medium' : 'text-slate-400'}"
+                      title="點擊直接修改預估時間"
+                    >${row.time ? escapeHtml(row.time) : '填寫時間'}</span>
                   </div>
                   <div class="font-bold text-base text-slate-900 mt-0.5 flex items-center gap-1.5">
-                    <span class="truncate">${escapeHtml(row.spot || '未命名地點')}</span>
-                    <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs bg-duck-100 px-1.5 py-0.5 rounded-md shrink-0">📍 地圖</a>
+                    <span
+                      onclick="startInlineEdit(this, '${row.id}', 'spot')"
+                      class="truncate cursor-pointer hover:bg-duck-100 rounded px-1 -ml-1 transition flex-1 min-w-0"
+                      title="點擊直接修改地點名稱"
+                    >${escapeHtml(row.spot || '未命名地點')}</span>
+                    <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs bg-duck-100 hover:bg-duck-300 px-1.5 py-0.5 rounded-md shrink-0 transition" title="在 Google 地圖開啟">📍</a>
                   </div>
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="font-bold text-slate-900 text-sm">${amtFormatted}</div>
+                <div
+                  onclick="startInlineEdit(this, '${row.id}', 'amount')"
+                  class="font-bold text-slate-900 text-sm cursor-pointer hover:bg-duck-100 rounded px-1 -mr-1 transition"
+                  title="點擊直接修改金額"
+                >${amtFormatted}</div>
                 <div class="flex items-center justify-end gap-1 mt-1">
                   <button onclick="openRowModal('${row.id}')" class="px-2 py-0.5 rounded bg-duck-100 text-xs font-semibold text-slate-800">編輯</button>
                   <button onclick="deleteRow('${row.id}')" class="px-2 py-0.5 rounded bg-rose-50 text-xs font-semibold text-rose-600">刪除</button>
@@ -1714,15 +2120,28 @@ function doPost(e) {
               </div>
             </div>
 
-            ${row.content ? `<div class="text-xs text-slate-700 whitespace-pre-line">${escapeHtml(row.content)}</div>` : ''}
-            ${row.note ? `<div class="text-xs text-slate-500 whitespace-pre-line">${escapeHtml(row.note)}</div>` : ''}
-            <div class="pt-1 border-t border-duck-100 flex items-center justify-between">
+            <div
+              onclick="startInlineEdit(this, '${row.id}', 'content')"
+              class="text-xs whitespace-pre-line cursor-pointer hover:bg-duck-50 rounded-lg px-1.5 py-1 -mx-1.5 transition ${row.content ? 'text-slate-700' : 'text-slate-300'}"
+              title="點擊直接修改內容／安排"
+            >${row.content ? escapeHtml(row.content) : '點擊填寫內容／安排...'}</div>
+
+            <div
+              onclick="startInlineEdit(this, '${row.id}', 'note')"
+              class="text-xs whitespace-pre-line cursor-pointer hover:bg-duck-50 rounded-lg px-1.5 py-1 -mx-1.5 transition ${row.note ? 'text-slate-500' : 'text-slate-300'}"
+              title="點擊直接修改備註／待確認"
+            >${row.note ? escapeHtml(row.note) : '備註／待確認...'}</div>
+
+            <div
+              onclick="openRowModal('${row.id}')"
+              class="pt-1 border-t border-duck-100 flex items-center justify-between cursor-pointer hover:bg-duck-50/70 rounded-lg px-1 -mx-1 transition"
+              title="點擊調整墊付人與分帳明細"
+            >
               ${formatSplitBadge(row)}
             </div>
           </div>
         `;
 
-        // 若不是最後一筆行程，插入「行程間交通連接列」
         if (idx < visibleRows.length - 1) {
           const nextRow = visibleRows[idx + 1];
           const tKey = getTransitKey(row, nextRow);
@@ -1732,23 +2151,20 @@ function doPost(e) {
           const directionsUrl = buildTransitDirectionsUrl(row, nextRow, tData.mode);
 
           desktopHtml += `
-            <tr class="bg-slate-50/90 hover:bg-duck-50/60 transition text-xs border-y border-slate-200/80">
-              <!-- 1. 交通連接指示 -->
-              <td class="py-2 px-3 align-middle text-slate-400 font-bold select-none">
-                <div class="flex items-center gap-1.5 pl-4">
+            <tr class="bg-slate-50/90 hover:bg-duck-50/60 transition text-sm border-y border-slate-200/80">
+              <td class="py-2.5 px-2 align-middle text-slate-400 font-bold select-none">
+                <div class="flex items-center pl-4">
                   <span class="text-duck-700 text-sm">↓</span>
-                  <span>移動</span>
                 </div>
               </td>
 
-              <!-- 2. 預估時間（原地點擊編輯 + 一鍵自動估算） -->
-              <td class="py-2 px-2.5 align-middle">
+              <td class="py-2.5 px-2 align-middle">
                 <div class="flex items-center gap-1">
                   <div
                     onclick="startInlineTransitEdit(this, '${tKey}', 'duration')"
-                    class="cursor-pointer hover:bg-white rounded-lg px-2 py-1 text-slate-700 font-medium transition flex-1 min-w-0"
+                    class="cursor-pointer hover:bg-white rounded-lg px-1.5 py-1 text-xs font-medium text-slate-700 transition flex-1 min-w-0 break-words"
                     title="點擊直接修改預估交通時間"
-                  >${tData.duration ? escapeHtml(tData.duration) : '<span class="text-slate-400">預估時間...</span>'}</div>
+                  >${tData.duration ? escapeHtml(tData.duration) : '<span class="text-slate-300">估時</span>'}</div>
                   <button
                     type="button"
                     onclick="autoEstimateTransitTime(event, '${tKey}', '${row.id}', '${nextRow.id}', false)"
@@ -1758,18 +2174,17 @@ function doPost(e) {
                 </div>
               </td>
 
-              <!-- 3. 交通方式 ICON（點擊向右展開選單 + 一鍵導航） -->
-              <td class="py-2 px-3 align-middle">
-                <div class="flex items-center justify-between gap-1.5">
-                  <div class="relative inline-block" data-transit-menu-wrap>
+              <td class="py-2.5 px-2 align-middle">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="relative inline-block min-w-0" data-transit-menu-wrap>
                     <button
                       type="button"
                       onclick="toggleTransitMenu(event, 'desk_${tKey}')"
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-duck-200 border border-slate-200 font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white hover:bg-duck-200 border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer max-w-full"
                       title="點擊向右展開選擇交通方式"
                     >
                       <span class="text-sm">${modeInfo.icon}</span>
-                      <span>${modeInfo.label}</span>
+                      <span class="truncate">${modeInfo.label}</span>
                       <span class="text-[10px] text-slate-400">▸</span>
                     </button>
                     <div
@@ -1798,52 +2213,47 @@ function doPost(e) {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="text-xs bg-white hover:bg-duck-300 border border-slate-200 text-slate-800 px-1.5 py-1 rounded-lg shrink-0 transition shadow-2xs"
-                    title="在 Google 地圖開啟路線導航（${escapeHtml(row.spot || '起點')} ➔ ${escapeHtml(nextRow.spot || '終點')}）"
+                    title="在 Google 地圖開啟路線導航"
                   >🧭</a>
                 </div>
               </td>
 
-              <!-- 4. 交通內容／安排（原地點擊編輯） -->
-              <td class="py-2 px-3 align-middle">
+              <td class="py-2.5 px-2.5 align-middle">
                 <div
                   onclick="startInlineTransitEdit(this, '${tKey}', 'content')"
-                  class="cursor-pointer hover:bg-white rounded-lg px-2 py-1 text-slate-700 whitespace-pre-line transition"
+                  class="cursor-pointer hover:bg-white rounded-lg px-1.5 py-1 -ml-1.5 text-xs text-slate-700 whitespace-pre-line break-words transition"
                   title="點擊直接修改交通內容／安排"
-                >${tData.content ? escapeHtml(tData.content) : '<span class="text-slate-400">路線／班次安排...</span>'}</div>
+                >${tData.content ? escapeHtml(tData.content) : '<span class="text-slate-300">路線／班次安排...</span>'}</div>
               </td>
 
-              <!-- 5. 交通預算／估價 (NT$)（原地點擊編輯） -->
-              <td class="py-2 px-3 align-middle text-right">
+              <td class="py-2.5 px-2 align-middle text-right">
                 <div
                   onclick="startInlineTransitEdit(this, '${tKey}', 'amount')"
-                  class="cursor-pointer hover:bg-white rounded-lg px-2 py-1 font-bold text-slate-800 tabular-nums transition inline-block"
+                  class="cursor-pointer hover:bg-white rounded-lg px-1.5 py-1 font-bold text-slate-900 tabular-nums transition inline-block"
                   title="點擊直接修改交通費用"
                 >${tAmtFormatted}</div>
               </td>
 
-              <!-- 6. 交通參與者與分帳 -->
               <td
                 onclick="openTransitModal('${tKey}', '${row.id}', '${nextRow.id}')"
-                class="py-2 px-3 align-middle cursor-pointer hover:bg-white/80 transition"
+                class="py-2.5 px-2 align-middle cursor-pointer hover:bg-white/80 transition break-words"
                 title="點擊編輯交通分帳"
               >
                 ${formatSplitBadge(tData)}
               </td>
 
-              <!-- 7. 交通備註（純文字，原地點擊編輯） -->
-              <td class="py-2 px-3 align-middle">
+              <td class="py-2.5 px-2 align-middle">
                 <div
                   onclick="startInlineTransitEdit(this, '${tKey}', 'note')"
-                  class="cursor-pointer hover:bg-white rounded-lg px-2 py-1 text-slate-600 whitespace-pre-line transition"
+                  class="cursor-pointer hover:bg-white rounded-lg px-1.5 py-1 -ml-1.5 text-xs text-slate-600 whitespace-pre-line break-words transition"
                   title="點擊直接修改交通備註"
-                >${tData.note ? escapeHtml(tData.note) : '<span class="text-slate-400">備註...</span>'}</div>
+                >${tData.note ? escapeHtml(tData.note) : '<span class="text-slate-300">備註...</span>'}</div>
               </td>
 
-              <!-- 8. 交通編輯按鈕 -->
-              <td class="py-2 px-2.5 align-middle text-center">
+              <td class="py-2.5 px-1.5 align-middle text-center">
                 <button
                   onclick="openTransitModal('${tKey}', '${row.id}', '${nextRow.id}')"
-                  class="p-1.5 rounded-lg hover:bg-duck-200 text-slate-500 hover:text-slate-900 text-xs transition cursor-pointer"
+                  class="p-1 rounded-lg hover:bg-duck-200 text-slate-500 hover:text-slate-900 text-xs transition cursor-pointer"
                   title="編輯交通方式與分帳"
                 >✏️</button>
               </td>
@@ -1851,60 +2261,88 @@ function doPost(e) {
           `;
 
           mobileHtml += `
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-bold text-duck-700">↓</span>
-                <div class="relative inline-block shrink-0" data-transit-menu-wrap>
+            <div class="px-4 py-1.5 flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center flex-wrap gap-1.5 text-xs">
+                  <span class="font-bold text-duck-700 select-none w-4 text-center">↓</span>
+
+                  <div class="relative inline-block shrink-0" data-transit-menu-wrap>
+                    <button
+                      type="button"
+                      onclick="toggleTransitMenu(event, 'mob_${tKey}')"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white hover:bg-duck-100 border border-slate-200 text-slate-800 shadow-2xs transition cursor-pointer"
+                      title="切換交通方式（目前：${modeInfo.label}）"
+                    >
+                      <span class="text-sm">${modeInfo.icon}</span>
+                      <span class="text-[10px] text-slate-400">▾</span>
+                    </button>
+                    <div
+                      id="tmenu_mob_${tKey}"
+                      class="hidden absolute left-0 top-full mt-1.5 z-40 bg-white border border-duck-300 shadow-xl rounded-2xl p-1.5 flex items-center gap-1"
+                    >
+                      ${TRANSPORT_MODES.map(m => `
+                        <button
+                          type="button"
+                          onclick="selectTransitModeQuick(event, '${tKey}', '${m.key}', '${row.id}', '${nextRow.id}')"
+                          class="w-8 h-8 rounded-xl inline-flex items-center justify-center text-base transition cursor-pointer ${
+                            m.key === tData.mode
+                              ? 'bg-duck-500 shadow-2xs'
+                              : 'hover:bg-duck-100'
+                          }"
+                          title="${m.label}"
+                        >${m.icon}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+
                   <button
                     type="button"
-                    onclick="toggleTransitMenu(event, 'mob_${tKey}')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-200 font-semibold text-slate-800"
-                  >
-                    <span>${modeInfo.icon}</span>
-                    <span>${modeInfo.label}</span>
-                    <span class="text-[10px] text-slate-400">▸</span>
-                  </button>
-                  <div
-                    id="tmenu_mob_${tKey}"
-                    class="hidden absolute left-full top-1/2 -translate-y-1/2 ml-1.5 z-40 bg-white border border-duck-300 shadow-xl rounded-2xl p-1 flex items-center gap-1 whitespace-nowrap max-w-[72vw] overflow-x-auto"
-                  >
-                    ${TRANSPORT_MODES.map(m => `
-                      <button
-                        type="button"
-                        onclick="selectTransitModeQuick(event, '${tKey}', '${m.key}', '${row.id}', '${nextRow.id}')"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs font-bold shrink-0 ${
-                          m.key === tData.mode
-                            ? 'bg-duck-500 text-slate-900'
-                            : 'hover:bg-duck-100 text-slate-700'
-                        }"
-                      >
-                        <span>${m.icon}</span>
-                        <span>${m.label}</span>
-                      </button>
-                    `).join('')}
-                  </div>
+                    onclick="autoEstimateTransitTime(event, '${tKey}', '${row.id}', '${nextRow.id}', false)"
+                    class="px-1.5 py-0.5 rounded-md bg-duck-100 border border-duck-300 text-duck-900 shrink-0"
+                    title="自動估算時間"
+                  >⚡</button>
+
+                  <a
+                    href="${escapeHtml(directionsUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 shrink-0"
+                    title="Google 地圖路線導航"
+                  >🧭</a>
+
+                  <span
+                    onclick="startInlineTransitEdit(this, '${tKey}', 'duration')"
+                    class="cursor-pointer hover:bg-duck-100 rounded px-1 transition ${tData.duration ? 'font-semibold text-slate-700' : 'text-slate-300'}"
+                    title="點擊直接修改預估時間"
+                  >${tData.duration ? escapeHtml(tData.duration) : '估時'}</span>
                 </div>
-                <button
-                  type="button"
-                  onclick="autoEstimateTransitTime(event, '${tKey}', '${row.id}', '${nextRow.id}', false)"
-                  class="px-1.5 py-0.5 rounded-md bg-duck-100 border border-duck-300 text-duck-900 shrink-0"
-                  title="自動估算時間"
-                >⚡</button>
-                <a
-                  href="${escapeHtml(directionsUrl)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 shrink-0"
-                  title="Google 地圖路線導航"
-                >🧭</a>
-                <span class="text-slate-600 truncate">${escapeHtml(tData.duration || '未填時間')}${tData.content ? ' · ' + escapeHtml(tData.content) : ''}</span>
+
+                <div class="pl-6 space-y-1 text-xs">
+                  <div
+                    onclick="startInlineTransitEdit(this, '${tKey}', 'content')"
+                    class="cursor-pointer hover:bg-duck-100/70 rounded-lg px-1.5 py-1 -mx-1.5 whitespace-pre-line transition ${tData.content ? 'text-slate-700' : 'text-slate-300'}"
+                    title="點擊直接修改交通內容／安排"
+                  >${tData.content ? escapeHtml(tData.content) : '點擊填寫內容／安排...'}</div>
+                  <div
+                    onclick="startInlineTransitEdit(this, '${tKey}', 'note')"
+                    class="cursor-pointer hover:bg-duck-100/70 rounded-lg px-1.5 py-1 -mx-1.5 whitespace-pre-line transition ${tData.note ? 'text-slate-500' : 'text-slate-300'}"
+                    title="點擊直接修改備註／待確認"
+                  >${tData.note ? escapeHtml(tData.note) : '備註／待確認...'}</div>
+                </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="font-bold text-slate-800">${tAmtFormatted}</span>
-                <button
-                  onclick="openTransitModal('${tKey}', '${row.id}', '${nextRow.id}')"
-                  class="px-2 py-0.5 rounded bg-white border border-slate-200 font-medium text-slate-700"
-                >設定</button>
+
+              <div class="text-right shrink-0">
+                <div
+                  onclick="startInlineTransitEdit(this, '${tKey}', 'amount')"
+                  class="font-bold text-slate-900 text-sm cursor-pointer hover:bg-duck-100 rounded px-1 -mr-1 transition"
+                  title="點擊直接修改交通費用"
+                >${tAmtFormatted}</div>
+                <div class="mt-1">
+                  <button
+                    onclick="openTransitModal('${tKey}', '${row.id}', '${nextRow.id}')"
+                    class="px-2 py-0.5 rounded bg-duck-100 text-xs font-semibold text-slate-800"
+                  >編輯</button>
+                </div>
               </div>
             </div>
           `;
@@ -1942,24 +2380,14 @@ function doPost(e) {
       renderRowsAndTransits();
     }
 
-    function handleTouchDragStart(e, rowId) {
-      touchDragRowId = rowId;
-    }
-
-    function handleTouchDragMove(e) {
-      if (!touchDragRowId || !e.touches || e.touches.length === 0) return;
-      const touch = e.touches[0];
-      const el = document.elementFromPoint(touch.clientX, touch.clientY);
-      const handleEl = el ? el.closest('[data-drag-row-id]') : null;
-      const targetId = handleEl ? handleEl.getAttribute('data-drag-row-id') : null;
-      if (targetId && targetId !== touchDragRowId) {
-        reorderRows(touchDragRowId, targetId);
-        touchDragRowId = targetId;
-      }
-    }
-
-    function handleTouchDragEnd() {
-      touchDragRowId = null;
+    function moveRowByOffset(rowId, offset) {
+      const visibleRows = selectedDateFilter === 'ALL'
+        ? appState.rows
+        : appState.rows.filter(r => r.date === selectedDateFilter);
+      const visIdx = visibleRows.findIndex(r => r.id === rowId);
+      const targetVisIdx = visIdx + offset;
+      if (visIdx === -1 || targetVisIdx < 0 || targetVisIdx >= visibleRows.length) return;
+      reorderRows(rowId, visibleRows[targetVisIdx].id);
     }
 
     function reorderRows(sourceId, targetId) {
@@ -2161,7 +2589,6 @@ function doPost(e) {
       persistData();
       showToast(`已選擇交通方式：${chosen.icon} ${chosen.label}`);
 
-      // 若已連結 Google Apps Script 且非飛機模式，自動背景抓取 Google 地圖預估時間
       if (getGasUrl() && chosen.key !== 'plane' && fromRowId && toRowId) {
         autoEstimateTransitTime(null, transitKey, fromRowId, toRowId, true);
       }
@@ -2173,7 +2600,7 @@ function doPost(e) {
       const gasUrl = getGasUrl();
       if (!gasUrl) {
         if (!silentIfUnconfigured) {
-          showToast('請先在右上角「同步」設定 Google Apps Script 網址即可自動抓取地圖時間 ☁️');
+          showToast('尚未設定開發者雲端服務，請手動填寫預估時間');
         }
         return;
       }
@@ -2208,12 +2635,11 @@ function doPost(e) {
           persistData();
           showToast(`已自動填入預估時間：${data.durationText} ⚡`);
         } else {
-          const errMsg = (data && data.error) ? data.error : '無法取得路線時間（請確認已更新最新 Apps Script 程式碼）';
+          const errMsg = (data && data.error) ? data.error : '無法取得路線時間';
           showToast(errMsg);
         }
-      } catch (err) {
-        console.error('自動估算交通時間失敗：', err);
-        showToast('查詢地圖時間失敗，請確認 Apps Script 已重新部署為最新版本');
+      } catch (_) {
+        showToast('查詢地圖時間失敗，請稍後再試');
       }
     }
 
@@ -2224,7 +2650,7 @@ function doPost(e) {
 
       const gasUrl = getGasUrl();
       if (!gasUrl) {
-        showToast('請先在右上角「同步」設定 Google Apps Script 網址 ☁️');
+        showToast('尚未設定開發者雲端服務，請手動填寫預估時間');
         return;
       }
 
@@ -2254,11 +2680,10 @@ function doPost(e) {
           document.getElementById('tDuration').value = data.durationText;
           showToast(`已自動填入預估時間：${data.durationText} ⚡`);
         } else {
-          showToast((data && data.error) ? data.error : '無法取得路線時間（請確認已更新 Apps Script）');
+          showToast((data && data.error) ? data.error : '無法取得路線時間');
         }
-      } catch (err) {
-        console.error('彈窗查詢地圖時間失敗：', err);
-        showToast('查詢失敗，請確認 Apps Script 已重新部署為最新版本');
+      } catch (_) {
+        showToast('查詢失敗，請稍後再試');
       }
     }
 
@@ -2299,7 +2724,6 @@ function doPost(e) {
       document.getElementById('fNote').value = existing ? (existing.note || '') : '';
       document.getElementById('fAmount').value = existing ? (Number(existing.amount) || 0) : 0;
 
-      // 填充墊付人選單
       const payerSelect = document.getElementById('fPayer');
       const defaultPayer = existing && appState.members.includes(existing.payer)
         ? existing.payer
@@ -2365,11 +2789,12 @@ function doPost(e) {
       recalcRowSplitPreview();
     }
 
-    function renderParticipantInputs(containerId, chkPrefix, sharePrefix, selectedList, existingShares, onChangeCb) {
+    function renderParticipantInputs(containerId, chkPrefix, sharePrefix, selectedList, existingShares, isRow) {
       const container = document.getElementById(containerId);
-      const amt = Math.max(0, Math.round(Number(document.getElementById(containerId.startsWith('f') ? 'fAmount' : 'tAmount').value) || 0));
-      const mode = containerId.startsWith('f') ? currentSplitMode : currentTransitSplitMode;
+      const amt = Math.max(0, Math.round(Number(document.getElementById(isRow ? 'fAmount' : 'tAmount').value) || 0));
+      const mode = isRow ? currentSplitMode : currentTransitSplitMode;
       const computedShares = buildNormalizedShares(amt, mode, selectedList, appState.members, existingShares);
+      const recalcFnName = isRow ? 'recalcRowSplitPreview' : 'recalcTransitSplitPreview';
 
       container.innerHTML = appState.members.map(m => {
         const isChecked = selectedList.includes(m);
@@ -2382,7 +2807,7 @@ function doPost(e) {
                 id="${chkPrefix}${safeIdPart}"
                 type="checkbox"
                 ${isChecked ? 'checked' : ''}
-                onchange="handleParticipantToggle('${containerId}', '${chkPrefix}', '${sharePrefix}', ${containerId.startsWith('f') ? 'true' : 'false'})"
+                onchange="handleParticipantToggle('${containerId}', '${chkPrefix}', '${sharePrefix}', ${isRow ? 'true' : 'false'})"
                 class="rounded border-slate-300 text-duck-600 focus:ring-duck-500"
               />
               <span class="truncate">${escapeHtml(m)}</span>
@@ -2396,7 +2821,7 @@ function doPost(e) {
                 step="1"
                 value="${val}"
                 ${isChecked ? '' : 'disabled'}
-                oninput="${onChangeCb.name}()"
+                oninput="${recalcFnName}()"
                 class="w-20 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-right outline-none focus:border-duck-600 disabled:bg-slate-50"
               />
             </div>
@@ -2558,6 +2983,21 @@ function doPost(e) {
     function deleteRow(rowId) {
       const target = appState.rows.find(r => r.id === rowId);
       const label = target ? `「${target.spot}」` : '此行程';
+
+      if (appState.rows.length === 1) {
+        openConfirmModal(
+          '刪除最後一筆行程',
+          '當前只剩 1 筆行程，刪除後將無法保存，要將整個旅程刪掉嗎？',
+          () => executeDeleteScheduleCompletely(appState.id, appState.title || '目前旅程'),
+          {
+            cancelText: '取消刪除',
+            okText: '刪除整個旅程',
+            subNote: '刪除旅程無法恢復'
+          }
+        );
+        return;
+      }
+
       openConfirmModal('刪除行程', `確定要刪除${label}嗎？相關分帳也會一併移除。`, () => {
         appState.rows = appState.rows.filter(r => r.id !== rowId);
         renderDateFilterBar();
@@ -2566,47 +3006,6 @@ function doPost(e) {
         persistData();
         showToast('已刪除行程');
       });
-    }
-
-    function renderParticipantInputs(containerId, chkPrefix, sharePrefix, selectedList, existingShares, isRow) {
-      const container = document.getElementById(containerId);
-      const amt = Math.max(0, Math.round(Number(document.getElementById(isRow ? 'fAmount' : 'tAmount').value) || 0));
-      const mode = isRow ? currentSplitMode : currentTransitSplitMode;
-      const computedShares = buildNormalizedShares(amt, mode, selectedList, appState.members, existingShares);
-      const recalcFnName = isRow ? 'recalcRowSplitPreview' : 'recalcTransitSplitPreview';
-
-      container.innerHTML = appState.members.map(m => {
-        const isChecked = selectedList.includes(m);
-        const val = isChecked ? (computedShares[m] || 0) : 0;
-        const safeIdPart = CSS.escape(m);
-        return `
-          <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 border ${isChecked ? 'border-duck-300' : 'border-slate-200 opacity-60'}">
-            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none flex-1 min-w-0">
-              <input
-                id="${chkPrefix}${safeIdPart}"
-                type="checkbox"
-                ${isChecked ? 'checked' : ''}
-                onchange="handleParticipantToggle('${containerId}', '${chkPrefix}', '${sharePrefix}', ${isRow ? 'true' : 'false'})"
-                class="rounded border-slate-300 text-duck-600 focus:ring-duck-500"
-              />
-              <span class="truncate">${escapeHtml(m)}</span>
-            </label>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-[11px] text-slate-400">$</span>
-              <input
-                id="${sharePrefix}${safeIdPart}"
-                type="number"
-                min="0"
-                step="1"
-                value="${val}"
-                ${isChecked ? '' : 'disabled'}
-                oninput="${recalcFnName}()"
-                class="w-20 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-right outline-none focus:border-duck-600 disabled:bg-slate-50"
-              />
-            </div>
-          </div>
-        `;
-      }).join('');
     }
 
     function openTransitModal(transitKey, fromRowId, toRowId) {
@@ -2828,7 +3227,6 @@ function doPost(e) {
 
       appState.rows.forEach(accumulateItem);
 
-      // 僅計算目前相鄰行程間有效的交通連接列
       for (let i = 0; i < appState.rows.length - 1; i++) {
         const key = getTransitKey(appState.rows[i], appState.rows[i + 1]);
         if (appState.transits[key]) {
@@ -2841,9 +3239,7 @@ function doPost(e) {
 
       document.getElementById('summaryTotalSpent').textContent = `NT$ ${totalSpent.toLocaleString()}`;
       document.getElementById('summaryAvgPerPerson').textContent = `NT$ ${avgPerPerson.toLocaleString()}`;
-      document.getElementById('mobileTotalSpent').textContent = `NT$ ${totalSpent.toLocaleString()}`;
 
-      // 計算每人淨額（正數 = 應收，負數 = 應付）
       const netBalances = appState.members.map(m => ({
         name: m,
         paid: paidMap[m] || 0,
@@ -2851,7 +3247,6 @@ function doPost(e) {
         net: (paidMap[m] || 0) - (owedMap[m] || 0)
       }));
 
-      // 最少筆數結算演算法（貪婪配對最大債權人與最大債務人）
       const debtors = [];
       const creditors = [];
       netBalances.forEach(b => {
@@ -2882,7 +3277,6 @@ function doPost(e) {
         if (creditor.amount === 0) cIdx += 1;
       }
 
-      document.getElementById('mobileTransferCount').textContent = transfers.length;
       window.__latestSettlementTransfers = transfers;
 
       const settlementListEl = document.getElementById('settlementList');
@@ -2906,7 +3300,6 @@ function doPost(e) {
         `).join('');
       }
 
-      // 個人收支淨額明細
       const balanceListEl = document.getElementById('memberBalanceList');
       if (netBalances.length === 0) {
         balanceListEl.innerHTML = `<div class="text-xs text-slate-400">尚未新增旅伴</div>`;
@@ -3006,10 +3399,8 @@ function doPost(e) {
         return;
       }
 
-      // 更新旅伴清單
       appState.members[idx] = newName;
 
-      // 同步替換所有行程與交通中的墊付人、參與者與自訂分攤金額鍵值
       const migrateSplitItem = (item) => {
         if (!item) return;
         if (item.payer === oldName) item.payer = newName;
@@ -3088,60 +3479,7 @@ function doPost(e) {
       showToast(`已移除旅伴：${name}`);
     }
 
-    // ==================== Google Sheet 同步彈窗 ====================
-    function openSyncModal() {
-      document.getElementById('gasUrlInput').value = getGasUrl();
-      const modal = document.getElementById('syncModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSyncModal() {
-      const modal = document.getElementById('syncModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveGasUrl() {
-      const url = document.getElementById('gasUrlInput').value.trim();
-      if (!url) {
-        showToast('請先貼上 Google Apps Script 網址');
-        return;
-      }
-      localStorage.setItem(GAS_URL_KEY, url);
-      updateSyncIndicator('ok', '已連結雲端');
-      showToast('已儲存雲端網址，正在測試同步...');
-      pullFromGoogleSheet(false);
-    }
-
-    function clearGasUrl() {
-      localStorage.removeItem(GAS_URL_KEY);
-      document.getElementById('gasUrlInput').value = '';
-      updateSyncIndicator('idle', '本機暫存');
-      showToast('已中斷 Google Sheet 連結，改為本機儲存');
-    }
-
-    function manualPullFromSheet() {
-      if (!getGasUrl()) {
-        showToast('請先儲存 Google Apps Script 網址');
-        return;
-      }
-      pullFromGoogleSheet(false);
-    }
-
-    function manualPushToSheet() {
-      if (!getGasUrl()) {
-        showToast('請先儲存 Google Apps Script 網址');
-        return;
-      }
-      pushToGoogleSheet(true);
-    }
-
-    function copyGasScript() {
-      const code = document.getElementById('gasCodeBlock').textContent;
-      copyToClipboard(code, '已複製 Google Apps Script 程式碼 📋');
-    }
-
+    // ==================== 剪貼簿複製工具 ====================
     function copyToClipboard(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
@@ -3171,18 +3509,37 @@ function doPost(e) {
     }
 
     function confirmClearAllData() {
-      openConfirmModal('清除所有資料', '確定要清除目前所有行程、交通與分帳紀錄，重新開始新的規劃嗎？', () => {
-        appState = createCleanState();
-        selectedDateFilter = 'ALL';
-        renderAll();
-        persistData();
-        showToast('已清除所有資料，可以開始新的旅程規劃了 🦆');
-      });
+      openConfirmModal(
+        '清除所有資料',
+        '清除所有資料後將無法恢復，要將整個旅程刪掉嗎？',
+        () => executeDeleteScheduleCompletely(appState.id, appState.title || '目前旅程'),
+        {
+          cancelText: '取消刪除',
+          okText: '刪除整個旅程',
+          subNote: '刪除旅程無法恢復'
+        }
+      );
     }
 
-    function openConfirmModal(title, desc, onConfirm) {
+    function openConfirmModal(title, desc, onConfirm, options = {}) {
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmDesc').textContent = desc;
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+      const subNoteEl = document.getElementById('confirmSubNote');
+
+      if (cancelBtn) cancelBtn.textContent = options.cancelText || '取消';
+      if (okBtn) okBtn.textContent = options.okText || '確定';
+      if (subNoteEl) {
+        if (options.subNote) {
+          subNoteEl.textContent = options.subNote;
+          subNoteEl.classList.remove('hidden');
+        } else {
+          subNoteEl.textContent = '';
+          subNoteEl.classList.add('hidden');
+        }
+      }
+
       confirmCallback = onConfirm;
       const modal = document.getElementById('confirmModal');
       modal.classList.remove('hidden');
