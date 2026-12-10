@@ -775,8 +775,10 @@
       }
     }
 
-    function navigateToHome() {
-      saveCurrentScheduleToLocal();
+    function navigateToHome(skipSave = false) {
+      if (!skipSave && appState && appState.id && currentRouteView === 'schedule') {
+        saveCurrentScheduleToLocal();
+      }
       const targetHash = '#/';
       if (window.location.hash !== targetHash) {
         window.location.hash = targetHash;
@@ -1314,24 +1316,33 @@
     }
 
     function executeDeleteScheduleCompletely(targetId, targetTitle) {
+      clearTimeout(gasSyncTimer);
       delete schedulesMap[targetId];
       historyIndex = historyIndex.filter(h => h.id !== targetId);
       saveAllLocalCaches();
 
+      if (appState && appState.id === targetId) {
+        appState = null;
+        lastSyncedUpdatedAt = 0;
+      }
+
       const url = getGasUrl();
       if (url) {
+        updateSyncIndicator('syncing', '正在刪除雲端...');
         fetch(url, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'deleteSchedule', id: targetId })
-        }).catch(() => {});
+        })
+          .then(() => updateSyncIndicator('ok', '雲端連線就緒'))
+          .catch(() => updateSyncIndicator('idle', '本機已移除'));
       }
-      showToast(`已刪除「${targetTitle}」`);
+      showToast(`已徹底刪除「${targetTitle}」`);
       if (currentRouteView === 'home') {
         renderHomeLobbyView();
       } else {
-        navigateToHome();
+        navigateToHome(true);
       }
     }
 
